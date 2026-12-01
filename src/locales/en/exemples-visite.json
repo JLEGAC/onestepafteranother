@@ -1,0 +1,136 @@
+[
+  {
+    "id": "retrouver-energie",
+    "titre": "Regain your energy",
+    "resume": "Make room for a little movement during an ordinary week.",
+    "usages": [
+      "personnel"
+    ],
+    "vision": "I want to feel fitter in everyday life.",
+    "identite": "I take care of my energy.",
+    "pilier": "Move regularly",
+    "etape": "Take a first walk during my lunch break.",
+    "microAction": {
+      "intitule": "Walk for 10 minutes after lunch",
+      "critereReussite": "I walked for 10 minutes, even if I did not take the route I had planned."
+    },
+    "capHebdo": {
+      "jour": "Wednesday",
+      "moment": "After lunch"
+    },
+    "approfondissement": {
+      "habitude": "Walk for 10 minutes after lunch twice a week.",
+      "reserve": "Find another walking route near home.",
+      "boussole": "Should I keep my break for walking, or use it for another errand?",
+      "victoire": "I took my first walk despite a busy day.",
+      "bilan": "Lunchtime works for me. Next week I will try Friday too."
+    }
+  },
+  {
+    "id": "reprendre-projet-creatif",
+    "titre": "Pick up a creative project",
+    "resume": "Return to a story you set aside and rediscover the joy of writing.",
+    "usages": [
+      "personnel"
+    ],
+    "vision": "I want to make room for creativity in my weeks.",
+    "identite": "I make room for my creative ideas.",
+    "pilier": "Writing",
+    "etape": "Find a scene to restart my story.",
+    "microAction": {
+      "intitule": "Write down three scene ideas",
+      "critereReussite": "I have three ideas on the page, even if they are still rough."
+    },
+    "capHebdo": {
+      "jour": "Saturday",
+      "moment": "In the morning"
+    }
+  },
+  {
+    "id": "alleger-quotidien",
+    "titre": "Make daily life at home easier",
+    "resume": "Avoid having to think of dinner at the last minute.",
+    "usages": [
+      "personnel"
+    ],
+    "vision": "I want simpler evenings at home.",
+    "identite": "I simplify my routines.",
+    "pilier": "Weekly meals",
+    "etape": "Have two backup meals for busy evenings.",
+    "microAction": {
+      "intitule": "Write down two easy meal ideas",
+      "critereReussite": "I have two ideas I can prepare with what I already have."
+    },
+    "capHebdo": {
+      "jour": "Thursday",
+      "moment": "Early evening"
+    }
+  },
+  {
+    "id": "preparer-reunion",
+    "titre": "Prepare a useful meeting",
+    "resume": "Bring a clear question that the group can make a decision on.",
+    "usages": [
+      "professionnel"
+    ],
+    "vision": "I want my meetings to lead to concrete decisions.",
+    "identite": "I help the group understand what it needs to decide.",
+    "pilier": "Meeting preparation",
+    "etape": "Clarify the decision expected from the next meeting.",
+    "microAction": {
+      "intitule": "Write down the question to be decided",
+      "critereReussite": "The question fits in one sentence and makes the decision clear."
+    },
+    "capHebdo": {
+      "jour": "Tuesday",
+      "moment": "Early morning"
+    },
+    "approfondissement": {
+      "habitude": "Before every meeting I organise, write down the outcome I expect.",
+      "reserve": "Create a reusable agenda template.",
+      "boussole": "Does this point need a meeting discussion or a message people can read?",
+      "victoire": "The meeting ended with a clear decision and someone responsible for the next step.",
+      "bilan": "The question was clear, but some information was missing. Next time I will send it before the meeting."
+    }
+  },
+  {
+    "id": "debloquer-dossier",
+    "titre": "Unblock a stalled project",
+    "resume": "Identify what is missing so the work can move forward.",
+    "usages": [
+      "professionnel"
+    ],
+    "vision": "I want to move my projects forward without letting obstacles pile up.",
+    "identite": "I clarify what is blocking progress and suggest the next action.",
+    "pilier": "Project follow-up",
+    "etape": "Identify what is blocking the project's approval.",
+    "microAction": {
+      "intitule": "List the missing information",
+      "critereReussite": "For each missing piece of information, I have noted whom to ask."
+    },
+    "capHebdo": {
+      "jour": "Wednesday",
+      "moment": "Early afternoon"
+    }
+  },
+  {
+    "id": "travail-de-fond",
+    "titre": "Make time for focused work",
+    "resume": "Set aside time for an important task you have been putting off.",
+    "usages": [
+      "professionnel"
+    ],
+    "vision": "I want to make progress on important matters even when my days are busy.",
+    "identite": "I make time for my priorities.",
+    "pilier": "Planning my week",
+    "etape": "Find a first block of focused time.",
+    "microAction": {
+      "intitule": "Block 30 minutes in my calendar to work on my priority project",
+      "critereReussite": "A time slot is reserved and its title says which project I will work on."
+    },
+    "capHebdo": {
+      "jour": "Monday",
+      "moment": "In the morning, to reserve the time slot"
+    }
+  }
+]

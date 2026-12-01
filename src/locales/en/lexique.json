@@ -1,0 +1,273 @@
+[
+  {
+    "id": "donner-du-sens",
+    "titre": "Find meaning",
+    "termes": [
+      {
+        "id": "vision",
+        "terme": "Vision",
+        "voirAussi": [
+          "identite",
+          "mes-importants"
+        ],
+        "definition": "The direction you want to move towards. One sentence is enough to get started.",
+        "exemple": "I want to feel fitter in everyday life."
+      },
+      {
+        "id": "identite",
+        "terme": "Identity",
+        "voirAussi": [
+          "vision",
+          "pilier",
+          "habitude"
+        ],
+        "definition": "The person you want to become or the way you want to act over time.",
+        "exemple": "I take care of my energy."
+      },
+      {
+        "id": "pilier",
+        "terme": "Pillar",
+        "voirAussi": [
+          "identite",
+          "etape"
+        ],
+        "definition": "An area where you can take action to live out an identity. A pillar can contain several steps.",
+        "exemple": "Move regularly."
+      },
+      {
+        "id": "mes-importants",
+        "terme": "What matters to me",
+        "voirAussi": [
+          "vision",
+          "boussole"
+        ],
+        "definition": "What you want to protect or nurture because it matters to you. You can use these priorities to guide a decision.",
+        "exemple": "Keep a proper lunch break."
+      },
+      {
+        "id": "boussole",
+        "terme": "Compass",
+        "voirAussi": [
+          "mes-importants"
+        ],
+        "definition": "The decision tool helps you examine a proposal in light of what matters to you. The decision remains yours.",
+        "exemple": "Should I accept a meeting during my break or suggest another time?"
+      }
+    ]
+  },
+  {
+    "id": "passer-a-laction",
+    "titre": "Take action",
+    "termes": [
+      {
+        "id": "etape",
+        "terme": "Step",
+        "voirAussi": [
+          "pilier",
+          "sous-etape",
+          "micro-action"
+        ],
+        "definition": "An intermediate result to achieve within a pillar. Several micro-actions can help you get there.",
+        "exemple": "Find a walking route that fits into my lunch break."
+      },
+      {
+        "id": "sous-etape",
+        "terme": "Sub-step",
+        "voirAussi": [
+          "etape",
+          "micro-action"
+        ],
+        "definition": "A part of a step that you want to tackle separately. It can contain its own actions.",
+        "exemple": "To prepare a meeting, first clarify the question to be decided."
+      },
+      {
+        "id": "micro-action",
+        "terme": "Micro-action",
+        "voirAussi": [
+          "etape",
+          "critere-de-reussite",
+          "taille-effort",
+          "habitude"
+        ],
+        "definition": "A specific action you can take and mark as done. If it feels too big, find a smaller first move.",
+        "exemple": "Try a route by walking for 10 minutes."
+      },
+      {
+        "id": "critere-de-reussite",
+        "terme": "Success criterion",
+        "voirAussi": [
+          "micro-action"
+        ],
+        "definition": "The observable result that tells you an action is complete. You can define it when creating the action.",
+        "exemple": "It is done when I have noted whether the round trip takes 10 minutes."
+      },
+      {
+        "id": "taille-effort",
+        "terme": "Effort size",
+        "voirAussi": [
+          "micro-action",
+          "rocher"
+        ],
+        "definition": "An estimate to compare actions and plan a realistic week. S: under 15 minutes; M: 15–30 minutes; L: half a day to 2 days; XL: about a week; XXL: an action to break down.",
+        "exemple": "I classify my 10-minute walk as S."
+      },
+      {
+        "id": "rocher",
+        "terme": "Boulder",
+        "voirAussi": [
+          "taille-effort",
+          "micro-action"
+        ],
+        "definition": "An XXL action worth breaking down into easier steps.",
+        "exemple": "Replace 'organise all the month's meals' with 'write down two ideas for busy evenings' as a first step."
+      },
+      {
+        "id": "a-faire-apres",
+        "terme": "Do after",
+        "voirAussi": [
+          "micro-action",
+          "etape",
+          "blocage"
+        ],
+        "definition": "A link you add when an action or step must wait for a prerequisite to be completed.",
+        "exemple": "I need to receive the document before I can review it."
+      },
+      {
+        "id": "blocage",
+        "terme": "Blocker",
+        "voirAussi": [
+          "a-faire-apres",
+          "micro-action",
+          "retrospective"
+        ],
+        "definition": "Something that prevents you from moving forward. Naming it can help you decide what to adjust: ask for help, clarify the outcome or make the action smaller.",
+        "exemple": "I cannot send the file because an opinion is missing. My next move could be to request it."
+      }
+    ]
+  },
+  {
+    "id": "organiser-sa-semaine",
+    "titre": "Plan your week",
+    "termes": [
+      {
+        "id": "cap-hebdo",
+        "terme": "Weekly plan",
+        "voirAussi": [
+          "objectif-de-la-semaine",
+          "bloc-de-journee",
+          "reserve",
+          "retrospective"
+        ],
+        "definition": "The space where you choose your weekly goal and organise the actions you want to take.",
+        "exemple": "I plan to try my route on Wednesday lunchtime."
+      },
+      {
+        "id": "objectif-de-la-semaine",
+        "terme": "Weekly goal",
+        "voirAussi": [
+          "cap-hebdo",
+          "etape"
+        ],
+        "definition": "The result you want to prioritise this week. It helps you choose actions for your weekly plan.",
+        "exemple": "By Sunday, find a route for my lunch break."
+      },
+      {
+        "id": "bloc-de-journee",
+        "terme": "Time block",
+        "voirAussi": [
+          "cap-hebdo",
+          "focus-du-jour"
+        ],
+        "definition": "When you plan to do an action: morning, midday, afternoon, evening or all day.",
+        "exemple": "I place my test walk in Wednesday's midday block."
+      },
+      {
+        "id": "focus-du-jour",
+        "terme": "Today’s focus",
+        "voirAussi": [
+          "cap-hebdo",
+          "bloc-de-journee"
+        ],
+        "definition": "On the home screen, where you find the actions planned for today.",
+        "exemple": "On Wednesday, my test walk appears when I open the app."
+      },
+      {
+        "id": "reserve",
+        "terme": "Reserve",
+        "voirAussi": [
+          "cap-hebdo",
+          "a-rattacher"
+        ],
+        "definition": "The list of actions you want to keep for later. You can reorder them and choose some when planning your week.",
+        "exemple": "Find a second walking route after testing the first."
+      },
+      {
+        "id": "a-rattacher",
+        "terme": "To link",
+        "voirAussi": [
+          "identite",
+          "micro-action",
+          "reserve"
+        ],
+        "definition": "The list of actions that you have not yet linked to an identity.",
+        "exemple": "I quickly note 'find a route', then link it to my energy-related identity."
+      }
+    ]
+  },
+  {
+    "id": "faire-le-point",
+    "titre": "Reflect",
+    "termes": [
+      {
+        "id": "habitude",
+        "terme": "Habit",
+        "voirAussi": [
+          "micro-action",
+          "identite"
+        ],
+        "definition": "An action you want to repeat at your own pace. You can track the days you do it.",
+        "exemple": "Walk for 10 minutes at lunchtime twice a week."
+      },
+      {
+        "id": "batterie",
+        "terme": "Energy level",
+        "voirAussi": [
+          "humeur",
+          "focus-du-jour"
+        ],
+        "definition": "The energy level you feel today, which you can record on the home screen.",
+        "exemple": "I record 50% energy and choose to take one small step."
+      },
+      {
+        "id": "humeur",
+        "terme": "Mood",
+        "voirAussi": [
+          "batterie"
+        ],
+        "definition": "How you feel today, which you can record on the home screen with a symbol.",
+        "exemple": "I choose the symbol that best matches how I feel."
+      },
+      {
+        "id": "victoire",
+        "terme": "Win",
+        "voirAussi": [
+          "retrospective",
+          "habitude"
+        ],
+        "definition": "A piece of progress you want to remember, however small or unexpected.",
+        "exemple": "I found a route that fits into my break, even during a busy week."
+      },
+      {
+        "id": "retrospective",
+        "terme": "Weekly review",
+        "voirAussi": [
+          "cap-hebdo",
+          "victoire",
+          "blocage"
+        ],
+        "definition": "A review of what you accomplished, what helped or held you back, and what you want to adjust next.",
+        "exemple": "Lunchtime works well. Next week I will try Friday too."
+      }
+    ]
+  }
+]
