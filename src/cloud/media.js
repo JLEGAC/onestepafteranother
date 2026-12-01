@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 const bucket = 'vision-images';
 const uploaded = new Set();
 const imageCache = new Map();
@@ -11,7 +12,7 @@ async function dataURL(blob) {
 export async function packMedia(client, uid, state) {
   const copy = structuredClone(state);
   for (const image of copy.profile.resonanceImages || []) {
-    if (!image.dataUrl?.startsWith('data:image/')) throw new Error('Image locale invalide.');
+    if (!image.dataUrl?.startsWith('data:image/')) throw new Error(tr("media.image_locale_invalide"));
     const blob = await (await fetch(image.dataUrl)).blob();
     const hash = await mediaHash(blob);
     const path = `${uid}/${hash}`;
@@ -29,7 +30,7 @@ export async function unpackMedia(client, uid, state, local) {
   const copy = structuredClone(state);
   for (const image of copy.profile?.resonanceImages || []) {
     if (image.dataUrl?.startsWith('data:image/')) continue;
-    if (!new RegExp(`^${uid}/[a-f0-9]{64}$`).test(image.mediaPath || '')) throw new Error('Chemin image invalide.');
+    if (!new RegExp(`^${uid}/[a-f0-9]{64}$`).test(image.mediaPath || '')) throw new Error(tr("media.chemin_image_invalide"));
     if(!imageCache.has(image.mediaPath)) {
       for(const candidate of local?.profile?.resonanceImages || []) {
         if(!candidate.dataUrl?.startsWith('data:image/'))continue;

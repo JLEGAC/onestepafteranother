@@ -1,13 +1,14 @@
+import { tr } from "./i18n.js";
 // Identity structure and dependency rules, shared by every UI entry point.
 export const activeAction = a => !['abandoned', 'split'].includes(a.status);
-export const identityTitle = state => state.stones.length > 1 ? 'Mes identités' : 'Mon identité';
+export const identityTitle = state => state.stones.length > 1 ? tr("identity.mes_identites") : tr("identity.mon_identite");
 export function migrateIdentities(state) {
   state.pillars = Array.isArray(state.pillars) ? state.pillars : [];
   state.stones = state.stones.map(s => ({...s, description: s.description ?? s.success ?? ''}));
   state.steps = state.steps.map(s => {
     if (state.pillars.some(p => p.id === s.pillarId && p.stoneId === s.stoneId)) return s;
     const id = `organiser:${s.stoneId}`;
-    if (!state.pillars.some(p => p.id === id)) state.pillars.push({id, stoneId:s.stoneId,title:'À organiser',description:'Tes étapes existantes sont conservées ici. Renomme ce pilier ou déplace les étapes.'});
+    if (!state.pillars.some(p => p.id === id)) state.pillars.push({id, stoneId:s.stoneId,title:tr("identity.a_organiser"),description:tr("identity.tes_etapes_existantes_sont_conservees_ici_renomme_ce_pi")});
     return {...s, pillarId:id, parentStepId:s.parentStepId || ''};
   });
   for (const day of Object.values(state.daily)) if (Array.isArray(day?.wins)) day.wins = day.wins.map(win => {
@@ -48,27 +49,27 @@ export function prerequisites(state, action) {
 }
 export function blockers(state, action) {
   return prerequisites(state,action).filter(p => p.kind === 'step' ? !stepDone(state,p.id) : state.actions.find(a=>a.id===p.id)?.status !== 'done')
-    .map(p=>({...p,title:(p.kind==='step' ? state.steps : state.actions).find(x=>x.id===p.id)?.title || 'Élément préalable introuvable'}));
+    .map(p=>({...p,title:(p.kind==='step' ? state.steps : state.actions).find(x=>x.id===p.id)?.title || tr("identity.element_prealable_introuvable")}));
 }
 export function dependencyError(state) {
   const graph = new Map();
   for (const s of state.steps) {
     const parent = state.steps.find(x=>x.id===s.parentStepId);
-    if (s.parentStepId && (!parent || parent.parentStepId || parent.id === s.id || parent.pillarId !== s.pillarId)) return 'Une sous-étape doit appartenir à une étape du même pilier, avec un seul niveau de découpage.';
-    if (s.dependsOnStepId && !state.steps.some(x=>x.id===s.dependsOnStepId)) return 'Choisis une étape préalable existante.';
+    if (s.parentStepId && (!parent || parent.parentStepId || parent.id === s.id || parent.pillarId !== s.pillarId)) return tr("identity.une_sous_etape_doit_appartenir_a_une_etape_du_meme_pili");
+    if (s.dependsOnStepId && !state.steps.some(x=>x.id===s.dependsOnStepId)) return tr("identity.choisis_une_etape_prealable_existante");
     graph.set('s:'+s.id, [s.dependsOnStepId ? 's:'+s.dependsOnStepId : '', ...state.steps.filter(x=>x.parentStepId===s.id).map(x=>'s:'+x.id), ...state.actions.filter(a=>a.stepId===s.id && activeAction(a)).map(a=>'a:'+a.id)].filter(Boolean));
   }
   for (const a of state.actions) {
-    if (a.dependsOnActionId && !state.actions.some(x=>x.id===a.dependsOnActionId && activeAction(x))) return 'L’action préalable doit exister et ne pas être abandonnée ou découpée.';
+    if (a.dependsOnActionId && !state.actions.some(x=>x.id===a.dependsOnActionId && activeAction(x))) return tr("identity.l_action_prealable_doit_exister_et_ne_pas_etre_abandonn");
     graph.set('a:'+a.id, prerequisites(state,a).map(p=>(p.kind==='step'?'s:':'a:')+p.id));
   }
   const visiting=new Set(), done=new Set();
   function cycle(id) { if(visiting.has(id))return true; if(done.has(id))return false; visiting.add(id); for(const next of graph.get(id)||[])if(cycle(next))return true; visiting.delete(id);done.add(id);return false; }
-  return [...graph.keys()].some(cycle) ? 'Cette dépendance créerait une boucle : chaque élément doit pouvoir avancer sans attendre son propre résultat.' : '';
+  return [...graph.keys()].some(cycle) ? tr("identity.cette_dependance_creerait_une_boucle_chaque_element_doi") : '';
 }
 const slotRank = {'':0,morning:1,noon:2,afternoon:3,evening:4};
 export function scheduleIssue(state, action, seen = new Set()) {
-  if (seen.has(action.id)) return {message:'Dépendance circulaire.'};
+  if (seen.has(action.id)) return {message:tr("identity.dependance_circulaire")};
   seen=new Set([...seen,action.id]);
   for (const p of blockers(state,action)) {
     let needed;
@@ -77,14 +78,14 @@ export function scheduleIssue(state, action, seen = new Set()) {
       needed=stepActions(state,p.id).filter(a=>a.status!=='done');
       const step=state.steps.find(s=>s.id===p.id);
       const empty=[step,...state.steps.filter(s=>s.parentStepId===p.id)].filter(Boolean).find(s=>!stepActions(state,s.id).length && !stepDone(state,s.id));
-      if(empty || !needed.length) return {message:`Termine d’abord l’étape « ${p.title} » ou ajoute ses actions.`};
+      if(empty || !needed.length) return {message:`${tr("identity.termine_d_abord_l_etape_1_ou_ajoute_ses_actions", p.title)}`};
     }
     for(const previous of needed) {
-      if(!previous || !activeAction(previous)) return {message:`Le préalable « ${p.title} » n’est plus disponible.`};
+      if(!previous || !activeAction(previous)) return {message:`${tr("identity.le_prealable_1_n_est_plus_disponible", p.title)}`};
       if(previous.status==='done')continue;
-      if(previous.weekId!==action.weekId || previous.status!=='weekly' || !previous.plannedDate) return {message:`Planifie d’abord « ${previous.title} » dans cette semaine.`, prerequisiteId:previous.id};
+      if(previous.weekId!==action.weekId || previous.status!=='weekly' || !previous.plannedDate) return {message:`${tr("identity.planifie_d_abord_1_dans_cette_semaine", previous.title)}`, prerequisiteId:previous.id};
       const nested=scheduleIssue(state,previous,seen); if(nested)return nested;
-      if(!action.plannedDate || previous.plannedDate>action.plannedDate || (previous.plannedDate===action.plannedDate && (slotRank[previous.slot||'']>slotRank[action.slot||'']))) return {message:`Place « ${action.title} » après « ${previous.title} ». Le même bloc est possible : l’ordre sera indiqué.`, prerequisiteId:previous.id};
+      if(!action.plannedDate || previous.plannedDate>action.plannedDate || (previous.plannedDate===action.plannedDate && (slotRank[previous.slot||'']>slotRank[action.slot||'']))) return {message:`${tr("identity.place_1_apres_2_le_meme_bloc_est_possible_l_ordre_sera", action.title, previous.title)}`, prerequisiteId:previous.id};
     }
   }
   return null;
@@ -94,7 +95,7 @@ export function editError(before, after) {
   const error=dependencyError(after); if(error)return error;
   for(const a of after.actions.filter(a=>a.status==='done')) {
     const old=before.actions.find(x=>x.id===a.id);
-    if(blockers(after,a).length && (!old || !blockers(before,old).length))return `« ${a.title} » est déjà terminée. Termine d’abord les nouveaux préalables ou choisis une autre dépendance.`;
+    if(blockers(after,a).length && (!old || !blockers(before,old).length))return `${tr("identity.1_est_deja_terminee_termine_d_abord_les_nouveaux_preala", a.title)}`;
   }
   for(const a of after.actions.filter(a=>a.status==='weekly')) {
     const issue=scheduleIssue(after,a); if(!issue)continue;

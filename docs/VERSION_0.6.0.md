@@ -4,7 +4,7 @@
 
 Extraire le contenu **à la racine**, en incluant le dossier `.github`. Cette livraison repart du ZIP 0.5.1. Si le dépôt a reçu d’autres modifications depuis, comparer les différences dans une branche avant de fusionner. Le fichier `src/cloud/config.js` reprend la configuration publique fournie avec la 0.5.1.
 
-Le lien `./?installer=1` ouvre l’aide à l’installation. Le navigateur garde la main sur l’invite native. Le guide et le lexique sont accessibles dans Profil. Les exemples sont filtrés par usage et proviennent de [la liste modifiable](../src/data/exemples-visite.json). Voir [la notice](../src/data/README.md). Aucun exemple n’est importé dans l’espace personnel.
+Le lien `./?installer=1` ouvre l’aide à l’installation. Le navigateur garde la main sur l’invite native. Le guide et le lexique sont accessibles dans Profil. Les exemples sont filtrés par usage et proviennent de [la liste modifiable](../src/locales/fr/exemples-visite.json). Voir [la notice](../src/locales/fr/README.md). Aucun exemple n’est importé dans l’espace personnel.
 
 ## Sauvegardes
 

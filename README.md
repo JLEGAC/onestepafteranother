@@ -17,7 +17,7 @@ Retrouve ses articles, ses livres et ses outils sur son site [Un pas après l'au
 - Suivre tes habitudes et garder une trace de tes victoires.
 - Personnaliser tes identités, piliers, étapes et habitudes avec des émojis ou des symboles recolorables.
 
-[Installer l’application sur cet appareil](https://jlegac.github.io/onestepafteranother/?installer=1) · [Modifier les exemples de visite](src/data/README.md)
+[Installer l’application sur cet appareil](https://jlegac.github.io/onestepafteranother/?installer=1) · [Modifier les exemples de visite](src/locales/fr/README.md)
 
 Dans **Profil → Aide et découverte**, retrouve le lexique, relance la visite ou reprends-la à la dernière étape.
 
@@ -69,3 +69,7 @@ Un push sur `main` (ou un lancement manuel) démarre trois jobs indépendants : 
 ## Vie du projet
 
 [Code de conduite](CODE_OF_CONDUCT.md) · [Signaler une faille en privé](SECURITY.md) · [Conditions de réutilisation](LICENSE.md)
+
+## Langues
+
+Le réglage **Profil → Langue** est propre à l'appareil. Le français est actuellement le seul catalogue publié. [Comment ajouter une langue avec des fichiers JSON](src/locales/README.md).

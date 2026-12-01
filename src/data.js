@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { migrateIdentities } from "./identity.js";
 import { readWorkspace, writeWorkspace, backupRecord, scope } from "./local-store.js";
 const DB_NAME = "un-pas-apres-lautre";
@@ -65,7 +66,7 @@ export async function saveState(state) {
 }
 
 export function normalizeState(input) {
-  if ((input.schemaVersion || 1) > 5) throw new Error("Mets à jour l’application pour ouvrir ces données.");
+  if ((input.schemaVersion || 1) > 5) throw new Error(tr("data.mets_a_jour_l_application_pour_ouvrir_ces_donnees"));
   input = structuredClone(input);
   const base = createInitialState();
   const state = { ...base, ...input, profile: { ...base.profile, ...(input.profile || {}) }, xp: { ...base.xp, ...(input.xp || {}) } };
@@ -124,13 +125,13 @@ export function exportObject(state) {
 
 export function validateImport(parsed) {
   if (!parsed || parsed.app !== "un-pas-apres-lautre" || !parsed.data || typeof parsed.data !== "object") {
-    throw new Error("Ce fichier ne semble pas être une sauvegarde valide de l’application.");
+    throw new Error(tr("data.ce_fichier_ne_semble_pas_etre_une_sauvegarde_valide_de"));
   }
   if (!Array.isArray(parsed.data.stones) || !Array.isArray(parsed.data.actions)) {
-    throw new Error("La sauvegarde est incomplète : objectifs ou actions manquants.");
+    throw new Error(tr("data.la_sauvegarde_est_incomplete_objectifs_ou_actions_manqu"));
   }
   if (parsed.exportVersion !== undefined && ![1, 2, 3, 4, 5].includes(parsed.exportVersion)) {
-    throw new Error("Cette sauvegarde provient d’une version plus récente de l’application.");
+    throw new Error(tr("data.cette_sauvegarde_provient_d_une_version_plus_recente_de"));
   }
   return normalizeState(parsed.data);
 }

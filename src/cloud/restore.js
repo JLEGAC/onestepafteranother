@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import { dependencyError } from "../identity.js";
 // Merge by stable record id (XP uses key), retaining records unique to either side.
 export function mergeSnapshots(local,remote,prefer='local'){
@@ -11,4 +12,4 @@ export function mergeSnapshots(local,remote,prefer='local'){
  const data=join(local,remote,'');if(data.xp){const sum=x=>(x.events||[]).reduce((n,e)=>n+(Number(e.amount)||0),0);data.xp.total=sum(data.xp)+Math.max(0,local.xp.total-sum(local.xp),remote.xp.total-sum(remote.xp));}return {data,conflicts};
 }
 
-export function checkRestore(data){const issue=dependencyError(data);if(issue)throw Error('Cette version contient des liens incompatibles : '+issue);return data;}
+export function checkRestore(data){const issue=dependencyError(data);if(issue)throw Error(`${tr("restore.cette_version_contient_des_liens_incompatibles")} `+issue);return data;}

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 // Same database/store as V2: the original workspace remains the guest workspace.
 const DB = 'un-pas-apres-lautre';
 const ACTIVE = 'upa-active-user';
@@ -63,7 +64,7 @@ export async function mutateRecord(uid, transform) {
           catch (err) { tx.abort(); reject(err); }
         };
         tx.oncomplete = () => resolve(next);
-        tx.onabort = tx.onerror = () => reject(tx.error || new Error('Écriture locale interrompue.'));
+        tx.onabort = tx.onerror = () => reject(tx.error || new Error(tr("local_store.ecriture_locale_interrompue")));
       });
     } finally { db.close(); }
   }
@@ -77,9 +78,9 @@ export async function readWorkspace(uid = scope()) {
 export function writeWorkspace(state) {
   const uid = scope(); const snapshot = structuredClone(state); pending++;
   const job = writes.catch(() => {}).then(async () => {
-    if ((localStorage.getItem(ACTIVE)||'') !== uid) throw new Error('Le compte a changé dans une autre fenêtre. Recharge cette fenêtre.');
+    if ((localStorage.getItem(ACTIVE)||'') !== uid) throw new Error(tr("local_store.le_compte_a_change_dans_une_autre_fenetre_recharge_cett"));
     const result = await mutateRecord(uid, old => {
-      if ((old?.localRev || 0) !== (expected.get(uid) || 0)) throw new Error('Une autre fenêtre a modifié les données. Exporte ta sauvegarde avant de recharger.');
+      if ((old?.localRev || 0) !== (expected.get(uid) || 0)) throw new Error(tr("local_store.une_autre_fenetre_a_modifie_les_donnees_exporte_ta_sauv"));
       return { ...envelope(old || {}), state: snapshot, localRev: (old?.localRev || 0) + 1, dirty: true };
     });
     expected.set(uid, result.localRev); failure = null;

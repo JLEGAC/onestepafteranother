@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import { equal } from "./model.js";
 import { cloudConfig } from './config.js';
 
@@ -16,13 +17,13 @@ export const dropboxConnected = () => Boolean(token()?.refresh_token || token()?
 async function requestToken(fields) {
   const response=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fields)});
   const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(body.error_description||body.error||`Dropbox a répondu ${response.status}.`);
+  if(!response.ok)throw new Error(body.error_description||body.error||`${tr("dropbox.dropbox_a_repondu_1", response.status)}`);
   return body;
 }
 async function accessToken() {
-  const saved=token(); if(!saved)throw new Error('Connecte d’abord ton compte Dropbox.');
+  const saved=token(); if(!saved)throw new Error(tr("dropbox.connecte_d_abord_ton_compte_dropbox"));
   if(saved.access_token && saved.expires_at>Date.now()+60000)return saved.access_token;
-  if(!saved.refresh_token)throw new Error('Autorisation Dropbox expirée. Reconnecte ton compte.');
+  if(!saved.refresh_token)throw new Error(tr("dropbox.autorisation_dropbox_expiree_reconnecte_ton_compte"));
   const refreshed=await requestToken({grant_type:'refresh_token',refresh_token:saved.refresh_token,client_id:cloudConfig.dropboxAppKey});
   localStorage.setItem(TOKEN_KEY,JSON.stringify({...saved,...refreshed,refresh_token:saved.refresh_token,expires_at:Date.now()+Number(refreshed.expires_in||14400)*1000}));
   return refreshed.access_token;
@@ -32,13 +33,13 @@ async function api(path,body,content=false) {
   const response=await fetch(`https://api.dropboxapi.com/2/${path}`,{method:'POST',headers:{Authorization:`Bearer ${bearer}`,'Content-Type':content?'application/octet-stream':'application/json',...(content?{'Dropbox-API-Arg':JSON.stringify(body)}:{})},body:content?body:JSON.stringify(body)});
   const data=await response.json().catch(()=>({}));
   if (!response.ok) {
-    if (data.error?.['.tag'] === 'missing_scope') throw new Error('Autorisation Dropbox manquante. Déconnecte puis reconnecte ton compte Dropbox.');
-    throw new Error(data.error_summary || `Erreur Dropbox (${response.status}).`);
+    if (data.error?.['.tag'] === 'missing_scope') throw new Error(tr("dropbox.autorisation_dropbox_manquante_deconnecte_puis_reconnec"));
+    throw new Error(data.error_summary || `${tr("dropbox.erreur_dropbox_1", response.status)}`);
   }
   return data;
 }
 export async function connectDropbox() {
-  if(!cloudConfig.dropboxAppKey)throw new Error('Identifiant Dropbox manquant dans src/cloud/config.js.');
+  if(!cloudConfig.dropboxAppKey)throw new Error(tr("dropbox.identifiant_dropbox_manquant_dans_src_cloud_config_js"));
   const verifier=enc(crypto.getRandomValues(new Uint8Array(64)));
   const challenge=enc(await crypto.subtle.digest('SHA-256',text(verifier)));
   localStorage.setItem(VERIFIER_KEY,verifier);
@@ -50,7 +51,7 @@ export async function connectDropbox() {
 export async function finishDropboxOAuth() {
   const params=new URLSearchParams(location.search); const code=params.get('code');
   if(!code)return false;
-  const verifier=localStorage.getItem(VERIFIER_KEY); if(!verifier)throw new Error('Connexion Dropbox interrompue. Recommence la connexion.');
+  const verifier=localStorage.getItem(VERIFIER_KEY); if(!verifier)throw new Error(tr("dropbox.connexion_dropbox_interrompue_recommence_la_connexion"));
   const redirect=location.origin+location.pathname;
   const result=await requestToken({code,grant_type:'authorization_code',client_id:cloudConfig.dropboxAppKey,code_verifier:verifier,redirect_uri:redirect});
   localStorage.setItem(TOKEN_KEY,JSON.stringify({...result,expires_at:Date.now()+Number(result.expires_in||14400)*1000}));
@@ -60,12 +61,12 @@ export function disconnectDropbox(){localStorage.removeItem(TOKEN_KEY);}
 async function upload(path,value,mode='add',autorename=false) {
   const bearer=await accessToken();
   const response=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:`Bearer ${bearer}`,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path,mode,autorename,mute:true,strict_conflict:true})},body:text(value)});
-  const data=await response.json().catch(()=>({})); if(!response.ok){if(response.status===409&&path===SNAPSHOT)throw Error('La sauvegarde distante a changé. Compare les versions avant de réessayer.');throw new Error(data.error_summary||`Erreur Dropbox (${response.status}).`);}return data;
+  const data=await response.json().catch(()=>({})); if(!response.ok){if(response.status===409&&path===SNAPSHOT)throw Object.assign(Error(tr("dropbox.la_sauvegarde_distante_a_change_compare_les_versions_av")),{code:'DROPBOX_REV_CONFLICT'});throw new Error(data.error_summary||`${tr("dropbox.erreur_dropbox_1", response.status)}`);}return data;
 }
 async function download(path) {
   const bearer=await accessToken();
   const response=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:`Bearer ${bearer}`,'Dropbox-API-Arg':JSON.stringify({path})}});
-  if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error_summary||`Erreur Dropbox (${response.status}).`);}
+  if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error_summary||`${tr("dropbox.erreur_dropbox_1", response.status)}`);}
   // files/download returns the file bytes as the response body, not a JSON API envelope.
   return response.text();
 }
@@ -90,7 +91,7 @@ export async function saveDropboxSnapshot(state){
  state=structuredClone(state);
  const expected=baseRevision(),actual=await currentRevision(),now=new Date();let changed=true,remote;
  if(actual){remote=await readDropboxSnapshot('rev:'+actual);changed=!equal(remote.data,state);}
- if(actual!==expected && changed)throw Error('La sauvegarde distante a changé. Ouvre « Restaurer depuis Dropbox » pour comparer les versions et choisir une fusion ou un remplacement.');
+ if(actual!==expected && changed)throw Object.assign(Error(tr("dropbox.la_sauvegarde_distante_a_change_ouvre_restaurer_depuis")),{code:'DROPBOX_REV_CONFLICT'});
  const copy=envelope(state,now);
  if(changed){const meta=await upload(SNAPSHOT,copy,actual?{'.tag':'update',update:actual}:'add');acceptRevision(meta.rev);}
  else acceptRevision(actual);

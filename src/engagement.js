@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { addXP } from "./gamification.js";
 import { newId, todayISO } from "./data.js";
 
@@ -73,19 +74,19 @@ export function toggleHabit(state, habitId, date = todayISO()) {
   const rewards = [];
   const linkedHabit = Boolean(habit.linkedStoneId);
   const dailyPoints = linkedHabit ? 2 : 1;
-  if (addXP(state, dailyPoints, "habit", `${habitId}:${date}`)) rewards.push({ amount: dailyPoints, label: "Habitude validée" });
+  if (addXP(state, dailyPoints, "habit", `${habitId}:${date}`)) rewards.push({ amount: dailyPoints, label: tr("engagement.habitude_validee") });
   const streak = habitStreak(state, habitId, date);
   const streakBonus = streak === 21 ? 30 : streak === 60 ? 60 : 0;
   if (streakBonus) {
     const amount = streakBonus * (linkedHabit ? 2 : 1);
-    if (addXP(state, amount, "habit-streak", `${habitId}:${date}:${streak}`)) rewards.push({ amount, label: `Série de ${streak} jours` });
+    if (addXP(state, amount, "habit-streak", `${habitId}:${date}:${streak}`)) rewards.push({ amount, label: `${tr("engagement.serie_de_1_jours", streak)}` });
   }
   const summary = habitDaySummary(state, date);
   if (summary.total && summary.done === summary.total) {
     const baseBonus = fullDayStreak(state, date) >= 7 ? 20 : 10;
     const linkedCompletedHabit = habitsForDate(state, date).some(item => item.linkedStoneId && isHabitDone(state, item.id, date));
     const bonus = baseBonus * (linkedCompletedHabit ? 2 : 1);
-    if (addXP(state, bonus, "habit-grand-slam", date)) rewards.push({ amount: bonus, label: "Grand Chelem" });
+    if (addXP(state, bonus, "habit-grand-slam", date)) rewards.push({ amount: bonus, label: tr("engagement.grand_chelem") });
   }
   return { changed: true, completed: true, summary, rewards };
 }
@@ -135,11 +136,11 @@ export function markChallengeDay(state, challengeId, date = todayISO()) {
   challenge.completedDates.push(date);
   challenge.completedDates.sort();
   const rewards = [];
-  if (addXP(state, 3, "challenge-day", `${challengeId}:${date}`)) rewards.push({ amount: 3, label: "Étape du défi" });
+  if (addXP(state, 3, "challenge-day", `${challengeId}:${date}`)) rewards.push({ amount: 3, label: tr("engagement.etape_du_defi") });
   const completed = challengeProgress(challenge).completed >= challenge.targetDays;
   if (completed) {
     challenge.status = "completed";
-    if (addXP(state, 15, "challenge-complete", challengeId)) rewards.push({ amount: 15, label: "Défi accompli" });
+    if (addXP(state, 15, "challenge-complete", challengeId)) rewards.push({ amount: 15, label: tr("engagement.defi_accompli") });
   }
   return { changed: true, completed, challenge, rewards };
 }

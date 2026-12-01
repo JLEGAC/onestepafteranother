@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 // Arrays are atomic on purpose: index-based victories and XP totals cannot be
 // blindly unioned. Only independent top-level domains are merged automatically.
 export function canonical(value) {
@@ -11,7 +12,7 @@ export function comparable(state) {
 }
 export const equal = (a,b) => canonical(comparable(a)) === canonical(comparable(b));
 export function mergeStates(base, local, remote) {
-  if (!base) return { state: null, conflicts: ['Première connexion'] };
+  if (!base) return { state: null, conflicts: [tr("cloud.model.firstConnection")] };
   const result = structuredClone(remote); const conflicts = [];
   // Related goals/steps/actions and XP are one unit: avoid inconsistent links or rewards.
   const groups = [['stones','pillars','steps','actions','xp','habits','habitLogs','challenges','capsules','daily','weeks','reserveOrder'], ['profile'], ['preferences'], ['tools']];

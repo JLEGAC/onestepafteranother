@@ -1,0 +1,10 @@
+{
+  "fr": {
+    "label": "Français",
+    "available": true
+  },
+  "en": {
+    "label": "English",
+    "available": false
+  }
+}

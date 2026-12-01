@@ -172,6 +172,13 @@ try {
  await page.locator('.header-icon[data-page="profile"]').click();
  await page.locator('.dropbox-privacy summary').click();
  assert.match(await page.locator('.dropbox-privacy').innerText(),/ni ton adresse e-mail Dropbox ni le contenu de tes sauvegardes/);
+ const languageControl=page.locator('[data-language]');
+ await languageControl.selectOption('en');
+ assert.equal(await page.locator('html').getAttribute('lang'),'fr');
+ await page.reload();await ready(page);
+ assert.equal(await languageControl.inputValue(),'en');
+ assert.match(await page.locator('#page-content').innerText(),/Profil/);
+ await languageControl.selectOption('auto');
  await page.locator('[data-setting="autoUpdates"]').uncheck();
  await page.waitForFunction(()=>new Promise(resolve=>{
   const request=indexedDB.open('un-pas-apres-lautre',4);

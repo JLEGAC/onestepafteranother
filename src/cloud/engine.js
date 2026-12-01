@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import { createInitialState, normalizeState, loadState } from '../data.js';
 import { readRecord, mutateRecord, readWorkspace, scope, setScope, flushWrites, pendingWrites, acceptRecord, acknowledge, backupRecord, removeAccountCache, releaseGuestCopy } from '../local-store.js';
 import { equal, mergeStates, hasData } from './model.js';
@@ -17,7 +18,7 @@ export function createSyncEngine(client, hooks) {
     const uid = next.user.id;
     if (scope() !== uid) {
       await (hooks.flush?.() || flushWrites());
-      if (hooks.hasDraft() && !confirm('Changer de compte et quitter la saisie en cours ?')) { emit('reauth'); return; }
+      if (hooks.hasDraft() && !confirm(tr("engine.changer_de_compte_et_quitter_la_saisie_en_cours"))) { emit('reauth'); return; }
       let record = await readRecord(uid);
       if (!record) {
         const guest = await readRecord('');
@@ -35,7 +36,7 @@ export function createSyncEngine(client, hooks) {
     if (ensureError) throw ensureError;
     const {data,error} = await client.from('user_app_state').select('data,revision,schema_version').eq('user_id',uid).maybeSingle();
     if (error) throw error;
-    if (data?.schema_version > 5) throw new Error('Une version plus récente de Pas à Pas est nécessaire.');
+    if (data?.schema_version > 5) throw new Error(tr("engine.une_version_plus_recente_de_pas_a_pas_est_necessaire"));
     if(data && data.schema_version < 5 && !backedUpRemote.has(uid)) { await backupRecord(uid,data.data);backedUpRemote.add(uid); }
     return data ? { state:normalizeState(await unpackMedia(client,uid,data.data,local)), revision:data.revision } : null;
   }
@@ -102,7 +103,7 @@ export function createSyncEngine(client, hooks) {
       if (navigator.locks) await navigator.locks.request(`upa-sync:${scope()}`,{ifAvailable:true},lock=>lock?perform():undefined);
       else await perform(); // Server revision checks still serialize writes.
     } catch (err) {
-      console.warn('Synchronisation interrompue',err.message);
+      console.warn(tr("engine.synchronisation_interrompue"),err.message);
       emit(navigator.onLine===false?'offline':'error',{message:err.message,pending:Boolean((await readRecord())?.dirty)});
     } finally { running=false; }
   }
@@ -110,7 +111,7 @@ export function createSyncEngine(client, hooks) {
     if (!conflict || running) return;
     const {uid}=conflict;
     if (!stillUser(uid)) return;
-    if (hooks.hasDraft() && !confirm('Quitter la saisie en cours pour résoudre la synchronisation ?')) return;
+    if (hooks.hasDraft() && !confirm(tr("engine.quitter_la_saisie_en_cours_pour_resoudre_la_synchronisa"))) return;
     running=true;
     try {
       await (hooks.flush?.() || flushWrites()); const local=await readRecord(uid); const remote=await remoteState(uid,local.state);
@@ -129,7 +130,7 @@ export function createSyncEngine(client, hooks) {
   }
   async function login() {
     if (!client) return;
-    if (hooks.hasDraft() && !confirm('Se connecter et quitter la saisie en cours ?')) return;
+    if (hooks.hasDraft() && !confirm(tr("engine.se_connecter_et_quitter_la_saisie_en_cours"))) return;
     await (hooks.flush?.() || flushWrites());
     const url=new URL(location.href); url.hash=''; url.search='';
     const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:url.href,queryParams:{prompt:'select_account'}}});
@@ -137,9 +138,9 @@ export function createSyncEngine(client, hooks) {
   }
   async function logout(remove=false) {
     await (hooks.flush?.() || flushWrites());
-    if (running) throw new Error('Attends la fin de la synchronisation avant de te déconnecter.');
+    if (running) throw new Error(tr("engine.attends_la_fin_de_la_synchronisation_avant_de_te_deconn"));
     const uid=scope();
-    if(remove && (await readRecord(uid))?.dirty) throw new Error('Des changements restent à envoyer. Conserve la copie locale ou synchronise avant de la supprimer.');
+    if(remove && (await readRecord(uid))?.dirty) throw new Error(tr("engine.des_changements_restent_a_envoyer_conserve_la_copie_loc"));
     paused=true; clearTimeout(timer);
     const {error}=await client.auth.signOut({scope:'local'});
     if(error) { paused=false; throw error; }
@@ -148,13 +149,13 @@ export function createSyncEngine(client, hooks) {
     emit('guest',{email:'',pending:false,conflict:null});
   }
   async function deleteAccount() {
-    if (running) throw new Error('Attends la fin de la synchronisation.');
-    if (!session || navigator.onLine===false) throw new Error('Reconnecte-toi à Internet et à ton compte pour le supprimer.');
+    if (running) throw new Error(tr("engine.attends_la_fin_de_la_synchronisation"));
+    if (!session || navigator.onLine===false) throw new Error(tr("engine.reconnecte_toi_a_internet_et_a_ton_compte_pour_le_suppr"));
     await (hooks.flush?.() || flushWrites());
     paused=true; clearTimeout(timer);
     try {
       const {data,error}=await client.functions.invoke('delete-account',{body:{confirm:true,owner:scope()}});
-      if(error || !data?.deleted) throw error || new Error('Suppression non confirmée. Réessaie.');
+      if(error || !data?.deleted) throw error || new Error(tr("engine.suppression_non_confirmee_reessaie"));
       const uid=scope(); await client.auth.signOut({scope:'local'});
       await removeAccountCache(uid); session=null; conflict=null; setScope(''); await apply('');
       emit('guest',{email:'',pending:false,conflict:null});
