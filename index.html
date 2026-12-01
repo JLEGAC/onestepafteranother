@@ -17,7 +17,7 @@
   </head>
   <body>
     <div id="startup-splash" aria-hidden="true"><img src="footsteps.svg" alt="" /></div>
-    <script>window.upaSplashDone=function(){const e=document.getElementById('startup-splash');if(!e)return;e.classList.add('done');e.addEventListener('transitionend',()=>e.remove(),{once:true});setTimeout(()=>e.remove(),250)};setTimeout(window.upaSplashDone,10000);window.addEventListener('error',window.upaSplashDone);window.addEventListener('unhandledrejection',window.upaSplashDone);</script>
+    <script>(function(){let paintedAt=null,ready=false,closed=false,timer;const splash=document.getElementById('startup-splash'),img=splash.querySelector('img');function hide(){if(closed)return;closed=true;clearTimeout(timer);splash.classList.add('done');splash.addEventListener('transitionend',()=>splash.remove(),{once:true});setTimeout(()=>splash.remove(),250)}function finish(){if(!ready||paintedAt===null||closed)return;clearTimeout(timer);timer=setTimeout(hide,Math.max(0,2500-(performance.now()-paintedAt)))}function painted(){requestAnimationFrame(()=>requestAnimationFrame(()=>{paintedAt=performance.now();finish()}))}window.upaSplashDone=function(){ready=true;finish()};if(img.complete)painted();else{img.addEventListener('load',painted,{once:true});img.addEventListener('error',hide,{once:true})}setTimeout(hide,10000);window.addEventListener('error',hide);window.addEventListener('unhandledrejection',hide)})();</script>
     <div id="app" class="app-shell"></div>
     <div id="modal-root"></div>
     <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
