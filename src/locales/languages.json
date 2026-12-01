@@ -5,6 +5,10 @@
   },
   "en": {
     "label": "English",
+    "available": true
+  },
+  "pt": {
+    "label": "Português",
     "available": false
   }
 }
