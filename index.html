@@ -12,9 +12,12 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
     <script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.upaInstallEvent=e;});</script>
+    <style>#startup-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--paper,#f7f5ef);transition:opacity .15s ease;pointer-events:none}#startup-splash img{width:min(280px,70vw,70vh);height:auto}#startup-splash.done{opacity:0}@media(prefers-reduced-motion:reduce){#startup-splash{display:none;transition:none}}</style>
     <title>Un pas après l’autre</title>
   </head>
   <body>
+    <div id="startup-splash" aria-hidden="true"><img src="footsteps.svg" alt="" /></div>
+    <script>window.upaSplashDone=function(){const e=document.getElementById('startup-splash');if(!e)return;e.classList.add('done');e.addEventListener('transitionend',()=>e.remove(),{once:true});setTimeout(()=>e.remove(),250)};setTimeout(window.upaSplashDone,10000);window.addEventListener('error',window.upaSplashDone);window.addEventListener('unhandledrejection',window.upaSplashDone);</script>
     <div id="app" class="app-shell"></div>
     <div id="modal-root"></div>
     <div id="toast-root" aria-live="polite" aria-atomic="true"></div>

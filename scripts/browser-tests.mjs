@@ -35,7 +35,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url=`http://127.0.0.1:${server.address().port}/`;
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{} )});
-const context=await browser.newContext({viewport:{width:390,height:844}});
+const context=await browser.newContext({locale:'fr-FR',viewport:{width:390,height:844}});
 const errors=[];context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
 let stage='initialisation';
 const events=[];
@@ -174,11 +174,11 @@ try {
  assert.match(await page.locator('.dropbox-privacy').innerText(),/ni ton adresse e-mail Dropbox ni le contenu de tes sauvegardes/);
  const languageControl=page.locator('[data-language]');
  await languageControl.selectOption('en');
- assert.equal(await page.locator('html').getAttribute('lang'),'fr');
- await page.reload();await ready(page);
+ await page.waitForFunction(()=>document.documentElement.lang==='en');await ready(page);
  assert.equal(await languageControl.inputValue(),'en');
- assert.match(await page.locator('#page-content').innerText(),/Profil/);
+ assert.match(await page.locator('#page-content').innerText(),/Profile/);
  await languageControl.selectOption('auto');
+ await page.waitForFunction(()=>document.documentElement.lang==='fr');await ready(page);
  await page.locator('[data-setting="autoUpdates"]').uncheck();
  await page.waitForFunction(()=>new Promise(resolve=>{
   const request=indexedDB.open('un-pas-apres-lautre',4);
@@ -245,7 +245,7 @@ try {
  // browser outcomes are valid: automatic activation, or a still-waiting worker.
  await context.setOffline(false);
  version='a';
- const reopening=await browser.newContext({viewport:{width:390,height:844}});
+ const reopening=await browser.newContext({locale:'fr-FR',viewport:{width:390,height:844}});
  observe(reopening);
  let reopened=await reopening.newPage();
  try {

@@ -1,6 +1,7 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 const dir=new URL('../src/locales/',import.meta.url),read=async p=>JSON.parse(await readFile(new URL(p,dir),'utf8'));
 const fr=await read('fr/interface.json'),registry={fr:{label:'Français',available:true},en:{label:'English',available:false}};
+try { for(const [tag,v] of Object.entries(await read('languages.json'))) if(tag!=='fr' && /^[a-z]{2,3}$/.test(tag) && v?.available===false && typeof v.label==='string') registry[tag]={label:v.label,available:false}; } catch(e) { if(e.code!=='ENOENT') throw e; }
 for(const item of await readdir(dir,{withFileTypes:true})){
  if(!item.isDirectory())continue;
  const tag=item.name;if(!/^[a-z]{2,3}$/.test(tag))throw Error('Code de langue incorrect : '+tag);

@@ -10,7 +10,7 @@ const fs = require('node:fs');
  const entries=[];
  try {
   for(const [name,width,height,route,factor,label] of captures) {
-   const page=await browser.newPage({viewport:{width,height}});
+   const page=await browser.newPage({locale:"fr-FR",viewport:{width,height}});
    await page.goto('http://127.0.0.1:8765/#'+route);
    await page.waitForSelector('#page-content');
    await page.evaluate(()=>document.fonts.ready);

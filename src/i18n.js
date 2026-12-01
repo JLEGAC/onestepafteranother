@@ -29,12 +29,12 @@ if(globalThis.document?.documentElement)document.documentElement.lang=language;
 export function tr(id,...values){return (messages[id]??french[id]??id).replace(/\{(\d+)\}/g,(_,n)=>String(values[Number(n)-1]));}
 export function attrText(id,...values){return tr(id,...values).replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 export function setPreference(value){
-  if(value!=='auto'&&!Object.hasOwn(languages,value))return;
+  if(value!=='auto'&&!languages[value]?.available)return;
   try{localStorage.setItem(key,value);}catch{return;}
   if(resolveLanguage(value,preferred())!==language)location.reload();
 }
 export function languageSelect(){
- const current=readPreference(),opts=[['auto',tr('profile.language.auto')],...Object.entries(languages).map(([id,v])=>[id,v.label])];
+ const current=readPreference(),opts=[['auto',tr('profile.language.auto')],...Object.entries(languages).filter(([,v])=>v.available).map(([id,v])=>[id,v.label])];
  const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  return `<label class="preference-row"><span><b>${esc(tr('profile.language.label'))}</b></span><select data-language>${opts.map(([id,text])=>`<option value="${id}"${id===current?' selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
 }

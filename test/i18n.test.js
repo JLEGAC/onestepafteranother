@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {languages,resolveLanguage,readPreference,setPreference,overlayContent,languageSelect,tr,localizedData} from '../src/i18n.js';
-test('FR only: automatic, unsupported browser and manual English all render French',()=>{
- for(const [choice,langs] of [['auto',['pt-BR','en-GB']],['en',['en-US']],['fr',['en-GB']]])assert.equal(resolveLanguage(choice,langs),'fr');
+test('available languages and unsupported languages fall back correctly',()=>{
+ assert.equal(resolveLanguage('auto',['pt-BR','en-GB']),'en');
+ assert.equal(resolveLanguage('en',['en-US']),'en');
+ assert.equal(resolveLanguage('fr',['en-GB']),'fr');
+ assert.equal(resolveLanguage('pt',['pt-PT']),'fr');
+ globalThis.location={reload(){}};
  assert.equal(tr('profile.language.auto'),'Automatique (langue du navigateur)');
  const map=new Map();globalThis.localStorage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
  setPreference('en');assert.equal(readPreference(),'en');assert.match(languageSelect(),/value="en" selected>English/);
