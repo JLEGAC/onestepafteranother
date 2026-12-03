@@ -12,12 +12,9 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
     <script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.upaInstallEvent=e;});</script>
-    <style>#startup-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--paper,#f7f5ef);transition:opacity .15s ease;pointer-events:none}#startup-splash img{width:min(280px,70vw,70vh);height:auto}#startup-splash.done{opacity:0}@media(prefers-reduced-motion:reduce){#startup-splash{display:none;transition:none}}</style>
     <title>Un pas après l’autre</title>
   </head>
   <body>
-    <div id="startup-splash" aria-hidden="true"><img src="footsteps.svg" alt="" /></div>
-    <script>(function(){let paintedAt=null,ready=false,closed=false,timer;const splash=document.getElementById('startup-splash'),img=splash.querySelector('img');function hide(){if(closed)return;closed=true;clearTimeout(timer);splash.classList.add('done');splash.addEventListener('transitionend',()=>splash.remove(),{once:true});setTimeout(()=>splash.remove(),250)}function finish(){if(!ready||paintedAt===null||closed)return;clearTimeout(timer);timer=setTimeout(hide,Math.max(0,2500-(performance.now()-paintedAt)))}function painted(){requestAnimationFrame(()=>requestAnimationFrame(()=>{paintedAt=performance.now();finish()}))}window.upaSplashDone=function(){ready=true;finish()};if(img.complete)painted();else{img.addEventListener('load',painted,{once:true});img.addEventListener('error',hide,{once:true})}setTimeout(hide,10000);window.addEventListener('error',hide);window.addEventListener('unhandledrejection',hide)})();</script>
     <div id="app" class="app-shell"></div>
     <div id="modal-root"></div>
     <div id="toast-root" aria-live="polite" aria-atomic="true"></div>

@@ -31,7 +31,7 @@ await rm('_site',{recursive:true,force:true});await mkdir(`_site/${base}`,{recur
 const files=[];
 for(const f of all){const data=await bytes(f);await mkdir(path.dirname(`_site/${base}/${f}`),{recursive:true});await writeFile(`_site/${base}/${f}`,data);files.push({url:`./${base}/${f}`,alias:`./${f}`,integrity:'sha256-'+createHash('sha256').update(data).digest('base64')});}
 let html=await readFile('index.html','utf8');
-html=html.replace('href="styles.css"',`href="${base}/styles.css"`).replace('src="src/app.js"',`src="${base}/src/app.js"`).replace('src="footsteps.svg"',`src="${base}/footsteps.svg"`);
+html=html.replace('href="styles.css"',`href="${base}/styles.css"`).replace('src="src/app.js"',`src="${base}/src/app.js"`);
 await writeFile('_site/index.html',html);await writeFile(`_site/${base}/index.html`,html);
 files.push({url:`./${base}/index.html`,integrity:'sha256-'+createHash('sha256').update(html).digest('base64')});
 for(const f of all.filter(f=>!f.includes('/')||f.startsWith('screenshots/'))){await mkdir(path.dirname(`_site/${f}`),{recursive:true});await writeFile(`_site/${f}`,await bytes(f));}

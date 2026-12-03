@@ -865,7 +865,6 @@ window.addEventListener('storage', event => {
 guide=discovery({navigate,getState:()=>state,page:()=>page,canInstall:()=>!!installPrompt,install:installApp,review:()=>handleAction("retro",{}),hasDraft});
 updates=initUpdates({hasDraft,flush:flushAll,enabled:()=>state.preferences.autoUpdates !== false,onStatus:()=>showUpdateStatus()});
 render();
-window.upaSplashDone?.();
 cloudUI=initCloud({flush:flushAll,hasDraft:()=>hasDraft()||pendingWrites()>0||operations.size>0,apply:next=>{state=next;closeModal();render();},openProfile:()=>navigate('profile')});
 dropboxUI=await initDropboxUI({flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{await saveState(next);state=next;closeModal();render();}});
 
