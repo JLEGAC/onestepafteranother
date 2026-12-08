@@ -4,7 +4,7 @@ import { dropboxConnected,dropboxMode,safetyCopy } from "./cloud/dropbox.js";
 import { discovery } from "./ui/discovery.js";
 let guide;
 import { bindSymbolPicker, symbolFields, symbolMark } from "./ui/symbol-picker.js";
-import { pillarForm, identityStepForm } from "./identity-views.js";
+import { setPillarFilter, goalForm, pillarForm, identityStepForm } from "./identity-views.js";
 import { blockers, dependencyError, editError, scheduleIssue, stepDone, stepActions } from "./identity.js";
 import { addXP, badgesFor, levelFor, milestoneFor, pointsForAction, themeRewards } from "./gamification.js";
 import { createInitialState, exportObject, getCurrentWeek, loadState, newId, saveState, stoneProgress, todayISO, validateImport } from "./data.js";
@@ -14,10 +14,10 @@ import { createChallenge, expireChallenges, markCapsuleWatched, markChallengeDay
 import { canPlaceInTimeSlot } from "./planning.js";
 
 import { backupRecord, flushWrites, pendingWrites, scope } from "./local-store.js";
-import { initCloud } from "./cloud/ui.js";
+
 import { initDropboxUI } from "./cloud/dropbox-ui.js";
 import { initUpdates } from "./pwa/updates.js";
-let cloudUI, dropboxUI, updates;
+let dropboxUI, updates;
 const disclosures = new Map();
 const operations = new Set();
 function track(promise) { operations.add(promise); promise.then(()=>operations.delete(promise),()=>operations.delete(promise)); return promise; }
@@ -43,6 +43,8 @@ function render() {
   document.documentElement.dataset.theme = state.preferences.theme || "forest";
   document.documentElement.dataset.mode = state.preferences.darkMode ? "dark" : "light";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", state.preferences.darkMode ? "#151b19" : "#f7f5ef");
+  const boardX=app.querySelector(".identity-board")?.scrollLeft || 0;
+  try{localStorage.setItem("upa-appearance",state.preferences.darkMode?"dark":"light");}catch{}
   app.innerHTML = appShell(state, page);
   if (installPrompt && page === "home" && !window.matchMedia("(display-mode: standalone)").matches) {
     const banner = document.createElement("div");
@@ -51,9 +53,11 @@ function render() {
     document.querySelector("#page-content").prepend(banner);
   }
   document.querySelectorAll("[data-disclosure]").forEach(el=>{if(disclosures.has(el.dataset.disclosure))el.open=disclosures.get(el.dataset.disclosure);});
+  const board=app.querySelector(".identity-board"); if(board)board.scrollLeft=boardX;
+  app.querySelectorAll("[data-pillar-filter]").forEach(el=>el.onchange=()=>{setPillarFilter(el.dataset.pillarFilter,el.value); render(); Array.from(app.querySelectorAll("[data-pillar-filter]")).find(x=>x.dataset.pillarFilter===el.dataset.pillarFilter)?.focus();});
   bindPageInteractions();
   showUpdateStatus();
-  cloudUI?.draw();
+
   dropboxUI?.draw();
   guide?.refresh();
 }
@@ -117,6 +121,12 @@ function playChime() {
 async function persist() { await saveState(state); }
 
 function bindPageInteractions() {
+  const notify=app.querySelector('[data-victory-notify]');
+  if(notify)notify.onchange=async()=>{
+    try{if(notify.checked&&await Notification.requestPermission()!=="granted"){notify.checked=false;toast(tr("notify.denied"));}}
+    catch{notify.checked=false;toast(tr("notify.denied"));}
+    localStorage.setItem("upa-victory-alerts",notify.checked?"yes":"no");
+  };
   document.querySelector("[data-language]")?.addEventListener("change",e=>setPreference(e.target.value));
   document.querySelectorAll("[data-disclosure]").forEach(el=>el.addEventListener("toggle",()=>disclosures.set(el.dataset.disclosure,el.open)));
   document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", event => {
@@ -140,6 +150,9 @@ function bindPageInteractions() {
     const today = todayISO(); state.daily[today] ||= {}; state.daily[today].wins ||= []; state.daily[today].wins.unshift({ text: input, relatedType: relatedId ? relatedType : "", relatedId: relatedId || "" });
     if (addXP(state, 5, "victory", newId("win"))) celebrate(tr("app.5_xp_une_victoire_de_plus_dans_ton_livre_d_or"));
     await persist(); render();
+    if(localStorage.getItem("upa-victory-alerts")==="yes" && globalThis.Notification?.permission==="granted"){
+      navigator.serviceWorker?.getRegistration().then(r=>r?.showNotification(tr("notify.win"),{body:tr("notify.body"),icon:new URL("shortcut-wins.png",document.baseURI).href,tag:"upa-victory"})).catch(()=>{});
+    }
   });
   document.querySelectorAll("[data-remove-win]").forEach(button => button.addEventListener("click", async () => {
     const wins = state.daily[todayISO()]?.wins || []; wins.splice(Number(button.dataset.removeWin), 1); await persist(); render();
@@ -260,6 +273,13 @@ function bindModalInteractions() {
   });
   modalRoot.querySelector("#action-form")?.addEventListener("submit", saveActionForm);
   modalRoot.querySelector("#stone-form")?.addEventListener("submit", saveStoneForm);
+  modalRoot.querySelector("#goal-form")?.addEventListener("submit",async e=>{
+    e.preventDefault(); const f=new FormData(e.currentTarget), title=f.get('title').trim();
+    if(!title)return formError(tr('board.result'));
+    const g=state.goals.find(x=>x.id===f.get('id'));
+    if(g)g.title=title;else state.goals.push({id:newId('goal'),pillarId:f.get('pillar'),title});
+    await persist();closeModal();render();
+  });
   modalRoot.querySelector("#step-form")?.addEventListener("submit", saveStepForm);
   modalRoot.querySelector("#pillar-form")?.addEventListener("submit", savePillarForm);
   modalRoot.querySelector("#vision-form")?.addEventListener("submit", saveVisionForm);
@@ -293,7 +313,8 @@ async function handleAction(action, data = {}) {
   if (action === "complete-week-action") return completeAction(data.id);
   if (action === "new-stone") return showModal(stoneForm());
   if (action === "edit-stone") return showModal(stoneForm(state.stones.find(item => item.id === data.id)));
-  if (action === "new-step") return showModal(identityStepForm(state, data.stone, null, data.pillar, data.parent));
+  if(action==="new-goal"||action==="edit-goal"){const goal=state.goals.find(g=>g.id===data.id),p=state.pillars.find(p=>p.id===(goal?.pillarId||data.pillar));if(p)return showModal(goalForm(p,goal));}
+  if (action === "new-step") return showModal(identityStepForm(state, data.stone, null, data.pillar, data.parent, data.goal));
   if (action === "edit-step") return showModal(identityStepForm(state, data.stone, state.steps.find(item => item.id === data.id)));
   if (action === "new-pillar") return showModal(pillarForm(state,data.stone));
   if (action === "edit-pillar") { const p=state.pillars.find(p=>p.id===data.id); if(p)return showModal(pillarForm(state,p.stoneId,p)); }
@@ -624,7 +645,11 @@ async function saveStepForm(event) {
   if(!record.title)return formError(tr("app.precise_le_resultat_a_atteindre"));
   const pillar=state.pillars.find(p=>p.id===record.pillarId&&p.stoneId===record.stoneId);if(!pillar)return formError(tr("app.choisis_un_pilier"));
   const parent=state.steps.find(s=>s.id===record.parentStepId);if(parent)record.pillarId=parent.pillarId;
-  const next={...state,steps:existing?state.steps.map(s=>s.id===id?record:s.parentStepId===id?{...s,pillarId:record.pillarId}:s):[...state.steps,record]};
+  const goalId=parent?parent.goalId:fd.get("goalId");
+  if(goalId&&!state.goals.some(g=>g.id===goalId&&g.pillarId===record.pillarId))return formError(tr('board.mismatch'));
+  record.goalId=goalId||'';
+  disclosures.set(record.goalId||'loose:'+record.pillarId,true);
+  const next={...state,steps:existing?state.steps.map(s=>s.id===id?record:s.parentStepId===id?{...s,pillarId:record.pillarId,goalId:record.goalId}:s):[...state.steps,record]};
   const error=editError(state,next);if(error)return formError(error);
   state=next;disclosures.set(record.pillarId,true);disclosures.set(id,true);if(parent)disclosures.set(parent.id,true);
   await persist();closeModal();render();toast(existing?tr("app.etape_mise_a_jour"):tr("app.etape_ajoutee_tu_peux_maintenant_ajouter_ses_actions"));
@@ -716,7 +741,7 @@ async function saveBlockerChoice(event) {
 }
 
 async function saveVisionForm(event) {
-  event.preventDefault(); const fd = new FormData(event.currentTarget); state.profile.vision = fd.get("vision").trim(); const earned = addXP(state, 10, "vision", "first"); await persist(); closeModal(); render(); celebrate(earned ? tr("app.ta_boussole_est_posee_10_xp") : tr("app.ta_vision_est_mise_a_jour"));
+  event.preventDefault(); const fd = new FormData(event.currentTarget); state.profile.vision = fd.get("vision").trim(); state.profile.qualities=fd.get("qualities")?.trim()||""; const earned = addXP(state, 10, "vision", "first"); await persist(); closeModal(); render(); celebrate(earned ? tr("app.ta_boussole_est_posee_10_xp") : tr("app.ta_vision_est_mise_a_jour"));
 }
 async function saveStoryForm(event) { event.preventDefault(); state.profile.story = new FormData(event.currentTarget).get("story").trim(); await persist(); closeModal(); render(); toast(tr("app.ton_recit_est_garde_precieusement")); }
 async function saveEssentialsForm(event) { event.preventDefault(); state.profile.essentials = new FormData(event.currentTarget).get("items").split("\n").map(x => x.trim()).filter(Boolean); await persist(); closeModal(); render(); toast(tr("app.tes_importants_sont_a_jour"), "🧭"); if (resumeDecisionAfterEssentials && state.profile.essentials.length) { resumeDecisionAfterEssentials = false; showModal(decisionForm(state, pendingDecisionProposal)); pendingDecisionProposal = ""; } }
@@ -865,7 +890,7 @@ window.addEventListener('storage', event => {
 guide=discovery({navigate,getState:()=>state,page:()=>page,canInstall:()=>!!installPrompt,install:installApp,review:()=>handleAction("retro",{}),hasDraft});
 updates=initUpdates({hasDraft,flush:flushAll,enabled:()=>state.preferences.autoUpdates !== false,onStatus:()=>showUpdateStatus()});
 render();
-cloudUI=initCloud({flush:flushAll,hasDraft:()=>hasDraft()||pendingWrites()>0||operations.size>0,apply:next=>{state=next;closeModal();render();},openProfile:()=>navigate('profile')});
+
 dropboxUI=await initDropboxUI({flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{await saveState(next);state=next;closeModal();render();}});
 
 

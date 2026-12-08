@@ -11,7 +11,7 @@ async function json(name) {
   if(!response.ok)throw Error('Catalogue indisponible : '+name);
   return response.json();
 }
-export const [languages,french]=await Promise.all([json('languages.json'),json('fr/interface.json')]);
+export const languages=await json('languages.json');
 export function readPreference(){try{return localStorage.getItem(key)||'auto';}catch{return 'auto';}}
 export function resolveLanguage(choice,preferred,registry=languages){
   for(const tag of choice==='auto'?preferred:[choice]){
@@ -22,11 +22,12 @@ export function resolveLanguage(choice,preferred,registry=languages){
 }
 const preferred=()=>globalThis.navigator?.languages||[globalThis.navigator?.language||'fr'];
 export let language=resolveLanguage(readPreference(),preferred());
-let messages=french;
-if(language!=='fr'){try{messages={...french,...await json(language+'/interface.json')};}catch{language='fr';}}
+let messages;
+try{messages=await json(language+'/interface.json');}catch(error){if(language==='fr')throw error;language='fr';messages=await json('fr/interface.json');}
+if(language!=='fr' && typeof __PACKED_LOCALES__==='undefined')messages={...await json('fr/interface.json'),...messages};
 export const formatLocale=language==='fr'?'fr-FR':language;
 if(globalThis.document?.documentElement)document.documentElement.lang=language;
-export function tr(id,...values){return (messages[id]??french[id]??id).replace(/\{(\d+)\}/g,(_,n)=>String(values[Number(n)-1]));}
+export function tr(id,...values){return (messages[id]??id).replace(/\{(\d+)\}/g,(_,n)=>String(values[Number(n)-1]));}
 export function attrText(id,...values){return tr(id,...values).replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 export function setPreference(value){
   if(value!=='auto'&&!languages[value]?.available)return;

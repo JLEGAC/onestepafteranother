@@ -24,7 +24,8 @@
       "boussole": "Should I keep my break for walking, or use it for another errand?",
       "victoire": "I took my first walk despite a busy day.",
       "bilan": "Lunchtime works for me. Next week I will try Friday too."
-    }
+    },
+    "objectif": "Walk twice a week"
   },
   {
     "id": "reprendre-projet-creatif",
@@ -44,7 +45,8 @@
     "capHebdo": {
       "jour": "Saturday",
       "moment": "In the morning"
-    }
+    },
+    "objectif": "Write a first scene"
   },
   {
     "id": "alleger-quotidien",
@@ -64,7 +66,8 @@
     "capHebdo": {
       "jour": "Thursday",
       "moment": "Early evening"
-    }
+    },
+    "objectif": "Simplify weekday meals"
   },
   {
     "id": "preparer-reunion",
@@ -91,7 +94,8 @@
       "boussole": "Does this point need a meeting discussion or a message people can read?",
       "victoire": "The meeting ended with a clear decision and someone responsible for the next step.",
       "bilan": "The question was clear, but some information was missing. Next time I will send it before the meeting."
-    }
+    },
+    "objectif": "Reach a decision at the meeting"
   },
   {
     "id": "debloquer-dossier",
@@ -111,7 +115,8 @@
     "capHebdo": {
       "jour": "Wednesday",
       "moment": "Early afternoon"
-    }
+    },
+    "objectif": "Move my case forward"
   },
   {
     "id": "travail-de-fond",
@@ -131,6 +136,7 @@
     "capHebdo": {
       "jour": "Monday",
       "moment": "In the morning, to reserve the time slot"
-    }
+    },
+    "objectif": "Protect time for focused work"
   }
 ]

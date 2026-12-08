@@ -13,7 +13,7 @@ Pour m'aider à reproduire le problème, indique :
 - La version de l'application, si tu la connais.
 - Ton appareil, ton système et ton navigateur. Précise si l'application était installée ou ouverte dans un onglet.
 - Les étapes à suivre, ce que tu attendais et ce qui s'est passé.
-- Si le problème concerne une sauvegarde ou une restauration, le mode utilisé : local, Dropbox ou Supabase.
+- Si le problème concerne une sauvegarde ou une restauration, le mode utilisé : local ou Dropbox.
 
 Une capture anonymisée peut aider. Les tickets GitHub sont publics : ne joins pas de sauvegarde personnelle, de jeton ni de capture qui montre tes données.
 

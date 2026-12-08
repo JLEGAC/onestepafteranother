@@ -55,7 +55,7 @@
       "url": "./#habits",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-habits.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -66,7 +66,7 @@
       "url": "./#week",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-week.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -77,7 +77,7 @@
       "url": "./#vision",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-vision.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -88,7 +88,7 @@
       "url": "./#wins",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "shortcut-wins.png",
           "sizes": "192x192",
           "type": "image/png"
         }

@@ -11,7 +11,7 @@ Si tu découvres un problème qui pourrait permettre d'accéder aux données d'u
 Indique si possible :
 
 - La version de l'application, ton appareil et ton navigateur.
-- Le mode concerné, si tu le connais : local, Dropbox ou Supabase.
+- Le mode concerné, si tu le connais : local ou Dropbox.
 - Les étapes pour reproduire le problème et ses conséquences possibles.
 
 Utilise de préférence un compte et des données de test. N'envoie ni mot de passe, ni jeton, ni sauvegarde personnelle. Garde les détails hors des tickets publics et laisse-moi le temps d'examiner le problème avant de les publier.

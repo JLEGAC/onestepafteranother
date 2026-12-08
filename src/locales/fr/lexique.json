@@ -62,6 +62,16 @@
           "Éclairer un choix",
           "Décision"
         ]
+      },
+      {
+        "id": "objectif",
+        "terme": "Objectif",
+        "definition": "Le résultat que tu veux atteindre dans un pilier. Ouvre-le pour voir ses étapes.",
+        "exemple": "Marcher deux fois par semaine",
+        "voirAussi": [
+          "pilier",
+          "etape"
+        ]
       }
     ]
   },

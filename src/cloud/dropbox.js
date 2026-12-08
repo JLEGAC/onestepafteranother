@@ -11,7 +11,7 @@ const enc = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace
 const text = value => new TextEncoder().encode(value);
 const token = () => { try { return JSON.parse(localStorage.getItem(TOKEN_KEY)||'null'); } catch { return null; } };
 export const dropboxMode = () => localStorage.getItem(MODE_KEY)==='dropbox';
-export const setCloudMode = mode => localStorage.setItem(MODE_KEY,mode==='dropbox'?'dropbox':'supabase');
+export const setCloudMode = mode => localStorage.setItem(MODE_KEY,mode==='dropbox'?'dropbox':'local');
 export const dropboxConnected = () => Boolean(token()?.refresh_token || token()?.access_token);
 
 async function requestToken(fields) {
@@ -57,7 +57,7 @@ export async function finishDropboxOAuth() {
   localStorage.setItem(TOKEN_KEY,JSON.stringify({...result,expires_at:Date.now()+Number(result.expires_in||14400)*1000}));
   localStorage.removeItem(VERIFIER_KEY); history.replaceState({},'',location.pathname+location.hash); return true;
 }
-export function disconnectDropbox(){localStorage.removeItem(TOKEN_KEY);}
+export function disconnectDropbox(){setCloudMode("local");localStorage.removeItem(TOKEN_KEY);}
 async function upload(path,value,mode='add',autorename=false) {
   const bearer=await accessToken();
   const response=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:`Bearer ${bearer}`,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path,mode,autorename,mute:true,strict_conflict:true})},body:text(value)});

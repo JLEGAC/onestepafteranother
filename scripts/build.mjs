@@ -6,18 +6,20 @@ import { build } from 'esbuild';
 import path from 'node:path';
 const root=new URL('../',import.meta.url).pathname;
 process.chdir(root);
-await mkdir('vendor',{recursive:true});
-if(!process.argv.includes("--reuse-vendor"))await build({stdin:{contents:"export { createClient } from '@supabase/supabase-js';",resolveDir:root},bundle:true,format:'esm',platform:'browser',outfile:'vendor/supabase.js',minify:true,legalComments:'eof'});
 const all=[];
 async function collect(dir){for(const e of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())await collect(p);else all.push(p);}}
-await collect('src');await collect('vendor');
+await collect('src');
 try { await collect('screenshots'); } catch {}
 for(const name of await readdir('.'))if(/\.(png|svg|css)$/.test(name)||name==='manifest.json'||['presentation.html','confidentialite.html'].includes(name))all.push(name);
 const virtual=new Map();
+const bundled=await build({entryPoints:['src/app.js'],bundle:true,format:'esm',target:'es2022',platform:'browser',external:['node:*'],define:{__PACKED_LOCALES__:'true'},minify:true,write:false});
+virtual.set('src/app.js',Buffer.from(bundled.outputFiles[0].contents));
+for(let i=all.length-1;i>=0;i--)if(all[i].startsWith('src/')&&all[i].endsWith('.js')&&all[i]!=='src/app.js')all.splice(i,1);
 const registry=JSON.parse(await readFile('src/locales/languages.json','utf8'));
 for(const [lang,meta] of Object.entries(registry)){
  if(lang==='fr'||!meta.available)continue;
- const messages=JSON.parse(await readFile('src/locales/'+lang+'/interface.json','utf8'));
+ const file='src/locales/'+lang+'/interface.json';
+ const messages={...JSON.parse(await readFile('src/locales/fr/interface.json','utf8')),...JSON.parse(await readFile(file,'utf8'))};virtual.set(file,Buffer.from(JSON.stringify(messages)));
  for(const name of ['presentation','confidentialite']){
   const file=name+'.'+lang+'.html';virtual.set(file,Buffer.from(publicPage(await readFile(name+'.html','utf8'),name,lang,messages)));all.push(file);
  }
@@ -31,7 +33,8 @@ await rm('_site',{recursive:true,force:true});await mkdir(`_site/${base}`,{recur
 const files=[];
 for(const f of all){const data=await bytes(f);await mkdir(path.dirname(`_site/${base}/${f}`),{recursive:true});await writeFile(`_site/${base}/${f}`,data);files.push({url:`./${base}/${f}`,alias:`./${f}`,integrity:'sha256-'+createHash('sha256').update(data).digest('base64')});}
 let html=await readFile('index.html','utf8');
-html=html.replace('href="styles.css"',`href="${base}/styles.css"`).replace('src="src/app.js"',`src="${base}/src/app.js"`);
+const awaitedCSS=(await readFile("styles.css","utf8")).replaceAll("./src/fonts/",base+"/src/fonts/");
+html=html.replace('<link rel="stylesheet" href="styles.css" />',()=>'<style>'+(awaitedCSS)+'</style>').replace('src="src/app.js"',`src="${base}/src/app.js"`);
 await writeFile('_site/index.html',html);await writeFile(`_site/${base}/index.html`,html);
 files.push({url:`./${base}/index.html`,integrity:'sha256-'+createHash('sha256').update(html).digest('base64')});
 for(const f of all.filter(f=>!f.includes('/')||f.startsWith('screenshots/'))){await mkdir(path.dirname(`_site/${f}`),{recursive:true});await writeFile(`_site/${f}`,await bytes(f));}

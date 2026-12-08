@@ -45,7 +45,7 @@ test('empty prerequisite requires explicit completion, and completed actions can
  s.actions[2].status='done';const after=structuredClone(s);after.actions[2].dependsOnActionId='a';assert.match(editError(s,after),/déjà terminée/);
 });
 test('identity and step UI expose contextual editing, optional substep before actions and planning only on individual actions',()=>{
- const s=fixture();const html=renderPage(s,'identity/i');assert.ok(html.indexOf('Ajouter une sous-étape')<html.indexOf('Rassembler les papiers'));assert.ok(html.indexOf('Ajouter une action')>html.indexOf('Classer les factures'));assert.match(html,/Modifier l’étape/);assert.match(html,/Ajouter une étape/);assert.doesNotMatch(html,/stone-percent|%/);assert.match(html,/Présente et attentive/);
+ const s=fixture();const html=renderPage(s,'identity/i');assert.ok(html.indexOf('Ajouter une sous-étape')<html.indexOf('Rassembler les papiers'));assert.ok(html.indexOf('Ajouter une action')>html.indexOf('Classer les factures'));assert.match(html,/Modifier l’étape/);assert.match(html,/Étapes à classer/);assert.match(html,/Ajouter un objectif/);assert.doesNotMatch(html,/stone-percent|%/);assert.match(html,/Présente et attentive/);
  const create=identityStepForm(s,'i',null,'p');assert.match(create,/value="p" selected/);assert.match(create,/Quels résultats concrets/);assert.match(create,/dependsOnStepId/);
  const edit=identityStepForm(s,'i',s.steps[0]);assert.match(edit,/Organiser les papiers/);assert.match(edit,/Supprimer cette étape/);assert.match(actionForm(s,s.actions[1]),/value="a" selected/);
  assert.match(renderPage(s,'cible'),/Mon identité/);s.stones.push({id:'i2',title:'Bâtisseuse'});assert.match(renderPage(s,'vision'),/Mes identités/);
@@ -54,4 +54,20 @@ test('victory form links only identities, submits after selector and profile alo
  const s=fixture();s.daily={};const home=renderPage(s,'home');const form=home.slice(home.indexOf('id="win-form"'),home.indexOf('<div class="win-list">'));
  assert.match(form,/stone:i/);assert.doesNotMatch(form,/value="action:/);assert.ok(form.indexOf('Enregistrer ma victoire')>form.indexOf('</select>'));
  assert.doesNotMatch(home,/href="\.\/confidentialite.html/);const profile=renderPage(s,'profile');assert.match(profile,/confidentialite.html/);assert.match(profile,/data-setting="autoUpdates" checked/);assert.match(profile,/Vérifier maintenant/);
+});
+
+test('les objectifs et leurs étapes survivent à un export ; une étape antérieure reste accessible',()=>{
+ const s=fixture();s.goals=[{id:'g',pillarId:'p',title:'Un dossier à jour'}];s.steps[0].goalId='g';s.profile.qualities='Patience';s.profile.resonance=['Écoute'];
+ const after=validateImport(exportObject(s));assert.deepEqual(after.goals,s.goals);assert.deepEqual(after.steps,s.steps);assert.deepEqual(after.actions,s.actions);
+ const board=renderPage(after,'cible'),vision=renderPage(after,'vision');
+ assert.match(board,/data-disclosure="g"><summary>Un dossier à jour/);assert.match(board,/Étapes à classer/);
+ assert.match(vision,/Patience/);assert.match(vision,/Écoute/);assert.doesNotMatch(vision,/Un dossier à jour/);
+});
+
+test('filtrer une identité conserve les objectifs des autres colonnes',async()=>{
+ const {setPillarFilter}=await import('../src/identity-views.js');const s=fixture();
+ s.stones.push({id:'j',title:'Maison'});s.pillars.push({id:'q',stoneId:'i',title:'Lecture'},{id:'r',stoneId:'j',title:'Repas'});
+ s.goals=[{id:'one',pillarId:'p',title:'Préparer un dossier'},{id:'two',pillarId:'q',title:'Lire un roman'},{id:'three',pillarId:'r',title:'Essayer une recette'}];
+ try{setPillarFilter('i','q');const html=renderPage(s,'cible');assert.doesNotMatch(html,/Préparer un dossier/);assert.match(html,/Lire un roman/);assert.match(html,/Essayer une recette/);}
+ finally{setPillarFilter('i','');}
 });

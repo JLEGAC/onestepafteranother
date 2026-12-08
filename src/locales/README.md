@@ -1,8 +1,8 @@
 # Langues de l'application
 
-La langue source est le français. Le sélecteur du Profil mémorise uniquement le choix de cet appareil (`auto`, `fr`, `en`). Avec cette version, la sélection « English » est conservée mais tout reste en français, y compris les dates et le lexique. La préférence ne fait pas partie des exports ou des sauvegardes cloud.
+La langue source est le français. Le sélecteur du Profil mémorise uniquement le choix de cet appareil (`auto`, `fr`, `en`). Le français et l’anglais sont disponibles. Le portugais reste désactivé. La préférence ne fait pas partie des exports ou des sauvegardes cloud.
 
-## Ajouter l'anglais, puis éventuellement le portugais
+## Ajouter une prochaine langue
 
 1. Copier le dossier `fr/` dans `en/` (ou `pt/`).
 2. Dans **interface.json**, traduire les valeurs. Garder les clés stables, même si le texte français change. Les paramètres `{1}`, `{2}`… représentent des valeurs dynamiques : on peut les déplacer, mais il faut les conserver. Les identifiants commençant par `symbols.icon.` correspondent au caractère Unicode ; traduire ses mots-clés uniquement.

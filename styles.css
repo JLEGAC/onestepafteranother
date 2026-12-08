@@ -177,3 +177,23 @@ button:disabled {opacity:.55;cursor:not-allowed}.step-tools button,.step-add but
 .tour-card h3,.guide-dialog h2{margin:.25em 0}.tour-card p{margin:.5em 0}.tour-card div{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.tour-card .button{padding:5px 9px}
 .tour-target{outline:3px solid #b08332;outline-offset:3px}.guide-dialog{max-height:80dvh;width:min(90vw,540px);overflow:auto}.guide-dialog::backdrop{background:#13251d80}.guide-dialog summary{cursor:pointer;font-weight:bold;padding:.4rem}.guide-dialog footer{margin-top:1rem}
 .guide-dialog[open]::backdrop{background:rgb(20 31 27 / 50%)}.guide-dialog .button{margin:2px}.guide-dialog footer{text-align:right}.tour-card small{display:block}.tour-card[hidden]{display:none}
+
+/* Vision overview and parallel identity columns */
+:root{--muted:#586860}
+.vision-identities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,44%),1fr));gap:.5rem}
+.vision-tile,.board-column{background:var(--white);border:1px solid var(--line);border-radius:1rem;color:var(--ink);overflow-wrap:anywhere}
+.vision-tile{padding:.65rem;display:grid;gap:.2rem;align-content:start;text-align:center}
+.vision-tile small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted)}
+.vision-values{margin:.65rem 0}.page-content:has(.identity-board){max-width:100rem;width:100%}
+.identity-board{display:grid;grid-auto-flow:column;grid-auto-columns:min(21rem,86%);gap:.8rem;overflow-x:auto;align-items:start;padding:.25rem .25rem 1rem;scroll-snap-type:x proximity}
+.board-column{padding:.85rem;scroll-snap-align:start;min-width:0}.board-column .section{margin-top:1rem}.board-column .section-heading,.board-column .page-title-row{flex-wrap:wrap}
+.board-goal{margin:.7rem 0;border-left:3px solid var(--green);padding:.5rem}.board-goal>summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.board-column h2{font-size:1.15rem}.board-column .identity-intro{padding:.6rem}.board-column select{max-width:100%}
+html[data-mode="light"] :is(.nav-item:not(.active),.stone-label,.context-badge,.slot-tag,.slot-empty,.form-hint,.eyebrow,.more-button,.energy-options button:not(.selected),label small){color:#495e52}
+html[data-mode="light"] :is(.word-1,.xp-pill small,.effort-chip){color:#6c4d20}
+html[data-mode="light"] :is(.block-button,.danger-link){color:#85412f}
+html[data-mode="light"] .button-complete{color:#2e6445}
+html[data-mode="light"] .action-card h3{color:var(--ink)}
+html[data-mode="dark"] :is(.eyebrow,.stone-label,.progress-label,.slot-empty){color:#b4c6bc}
+html[data-mode="dark"] :is(.block-button,.danger-link){color:#efb69a}
+html[data-mode="dark"] :is(.effort-chip,.word-1){background:#423827;color:#f8d49b}

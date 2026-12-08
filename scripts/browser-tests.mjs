@@ -56,7 +56,7 @@ async function diagnostics(error){
    const reg=await navigator.serviceWorker.getRegistration();
    const describe=w=>w?{state:w.state,script:w.scriptURL}:null;
    return {url:location.href,scriptAttribute:document.querySelector('script[type=module]')?.getAttribute('src'),
-    scriptURL:document.querySelector('script[type=module]')?.src,appLoaded:!!document.querySelector('#cloud-indicator'),
+    scriptURL:document.querySelector('script[type=module]')?.src,appLoaded:!!document.querySelector('#page-content'),
     bannerVisible:!!document.querySelector('.update-banner:not([hidden])'),
     controller:describe(navigator.serviceWorker.controller),active:describe(reg?.active),waiting:describe(reg?.waiting),installing:describe(reg?.installing),
     caches:await caches.keys(),text:document.body.innerText.slice(0,800)};
@@ -67,7 +67,7 @@ async function diagnostics(error){
  await writeFile('test-results/browser-debug.json',JSON.stringify(report,null,2));
 }
 let page=await context.newPage();
-const ready=async p=>{await p.waitForSelector('#cloud-indicator');};
+const ready=async p=>{await p.waitForSelector('#page-content');};
 try {
  await page.goto(url+'?installer=1');await page.getByRole('dialog').waitFor();
  await page.getByRole('button',{name:'Fermer',exact:true}).click();
@@ -99,6 +99,10 @@ try {
  await page.locator('#pillar-form [data-choice="♡"]').click();
  await page.locator('#pillar-form [data-symbol-color] select').selectOption('purple');
  await page.locator('button[form="pillar-form"]').click();
+ await page.locator('[data-action="new-goal"]').click();
+ await page.locator('#goal-form [name="title"]').fill('Partager un moment');
+ await page.locator('button[form="goal-form"]').click();
+ await page.locator('.board-goal > summary').click();
  await page.locator('[data-action="new-step"]').click();
  await page.locator('#step-form [name="title"]').fill('Organiser les papiers');
  await page.locator('#step-form [data-symbol-open]').click();
@@ -202,8 +206,8 @@ try {
  await context.setOffline(true);await page.reload();await ready(page);
  assert.match(await page.locator('#app').innerText(),/Avancer sereinement/);
  await page.evaluate(()=>{location.hash='profile';window.dispatchEvent(new PopStateEvent('popstate'));});
- await page.getByRole('heading',{name:'Mon compte et mes données'}).waitFor();
- assert.match(await page.locator('#cloud-account').innerText(),/configuration du service|Se connecter avec Google/);
+ await page.locator('[data-provider="local"]').waitFor();
+ assert.equal(await page.locator('[data-provider="supabase"]').count(),0);
  await context.setOffline(false);
  mark('✓ ouverture hors connexion et profil avec configuration cloud absente');
  version='b';
@@ -231,11 +235,11 @@ try {
  assert.match(alertText,/autres fenêtres/);await second.close();
  await Promise.all([page.waitForEvent('load'),page.locator('.update-banner').getByRole('button',{name:'Mettre à jour',exact:true}).click()]);
  await page.waitForFunction(expected=>document.querySelector('script[type=module]')?.src.includes(expected),next);
- await page.waitForSelector('#cloud-indicator');
+ await page.waitForSelector('#page-content');
  assert.match(await page.locator('#app').innerText(),/Avancer sereinement/);
  mark('✓ protection de saisie et autres fenêtres ; activation, rechargement, données préservées');
  await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(url);
- await page.waitForSelector('#cloud-indicator');
+ await page.waitForSelector('#page-content');
  assert.match(await page.locator('#app').innerText(),/Avancer sereinement/);
  const caches=await page.evaluate(()=>window.caches.keys());assert.ok(caches.some(c=>c.endsWith(next)));
  await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/pwa-mobile.png',fullPage:true});

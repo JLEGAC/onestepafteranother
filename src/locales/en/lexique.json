@@ -52,6 +52,16 @@
         ],
         "definition": "The decision tool helps you examine a proposal in light of what matters to you. The decision remains yours.",
         "exemple": "Should I accept a meeting during my break or suggest another time?"
+      },
+      {
+        "id": "objectif",
+        "terme": "Goal",
+        "definition": "A result you want to achieve within a pillar. Open it to see its steps.",
+        "exemple": "Walk twice a week",
+        "voirAussi": [
+          "pilier",
+          "etape"
+        ]
       }
     ]
   },

@@ -1,3 +1,5 @@
+[🇬🇧 English version](README.en.md)
+
 # Un pas après l'autre
 
 **Et si ton prochain grand changement commençait par un tout petit pas ?**
@@ -10,7 +12,7 @@ Tu as des envies, des projets ou des habitudes que tu aimerais faire avancer, ma
 ## Ton chemin, un pas à la fois
 
 1. **Imagine ta direction** : décris ta vision et ce qui compte pour toi.
-2. **Donne-lui une forme** : crée des identités et organise-les en piliers et en étapes.
+2. **Donne-lui une forme** : crée des identités et organise-les en piliers. Dans chaque pilier, ouvre un objectif pour voir ses étapes.
 3. **Choisis un petit pas** : découpe ce que tu veux accomplir en micro-actions réalisables.
 4. **Prépare ta semaine** : place les actions qui comptent dans ton **Cap Hebdo**.
 5. **Observe ton chemin** : suis tes habitudes, note tes victoires et prends le temps de faire le point.
@@ -25,7 +27,7 @@ Tu peux commencer simplement, modifier ton parcours et y revenir quand tu le sou
 - **Sans compte obligatoire** : commence directement en mode local.
 - **Hors connexion** : après un premier chargement en ligne, les fonctions locales restent accessibles.
 - **À ton image** : personnalise tes identités, piliers, étapes et habitudes avec des émojis ou des symboles recolorables.
-- **Avec tes données sous la main** : exporte une sauvegarde JSON et choisis, si tu le souhaites, Dropbox ou Supabase pour la sauvegarde cloud. Un seul service cloud est actif à la fois.
+- **Avec tes données sous la main** : exporte une sauvegarde JSON ou conserve une copie dans ton Dropbox.
 
 [Installer l'application](https://jlegac.github.io/onestepafteranother/?installer=1) · [Lire la politique de confidentialité](https://jlegac.github.io/onestepafteranother/confidentialite.html)
 
@@ -65,7 +67,7 @@ npm run test:browser
 ```
 
 - [Mise en ligne sur GitHub Pages](docs/MISE_EN_LIGNE.md)
-- [Configuration de Supabase](docs/CONFIGURATION_SUPABASE.md) et [migration des identités](docs/VERSION_0.4.0.md)
+- [Notice utilisateur](https://github.com/JLEGAC/onestepafteranother/wiki)
 - [Audit et validation](docs/AUDIT_ET_VALIDATION.md)
 - [Modifier les exemples de visite](src/locales/fr/README.md)
 - [Ajouter une langue avec des fichiers JSON](src/locales/README.md)

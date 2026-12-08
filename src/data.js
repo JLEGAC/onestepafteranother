@@ -35,6 +35,7 @@ export function createInitialState() {
     profile: { vision: "", story: "", essentials: [], guides: [], resonance: [], resonanceImages: [] },
     stones: [],
     pillars: [],
+    goals: [],
     steps: [],
     actions: [],
     weeks: [{ id: weekStart, start: weekStart, end: weekEndISO(weekStart), retro: null, objective: "" }],
@@ -75,6 +76,7 @@ export function normalizeState(input) {
     const leadingEmoji = title.match(/^\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*/u)?.[0];
     return leadingEmoji ? { ...stone, title: title.slice(leadingEmoji.length).trimStart(), icon: leadingEmoji } : { ...stone, icon: stone.icon ?? "🎯" };
   });
+  state.goals = Array.isArray(input.goals) ? input.goals.filter(g => g && typeof g.id === "string" && typeof g.title === "string") : [];
   state.steps = Array.isArray(input.steps) ? input.steps : [];
   state.actions = Array.isArray(input.actions) ? input.actions : [];
   state.weeks = Array.isArray(input.weeks) && input.weeks.length ? input.weeks : base.weeks;

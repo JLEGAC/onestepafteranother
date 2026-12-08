@@ -14,7 +14,7 @@
 | `id` | Identifiant unique et stable, en minuscules, avec des tirets si nécessaire. |
 | `titre`, `resume` | Le titre et une courte phrase pour aider à choisir le scénario. |
 | `usages` | `["personnel"]`, `["professionnel"]` ou `["personnel", "professionnel"]` pour le faire apparaître dans les deux catégories. |
-| `vision`, `identite`, `pilier`, `etape` | La direction, qui je veux devenir, sur quoi je m'appuie et le premier résultat que je vise. |
+| `vision`, `identite`, `pilier`, `objectif`, `etape` | La direction, qui je veux devenir, sur quoi je m'appuie et le premier résultat que je vise. |
 | `microAction.intitule` | Une action concrète liée à l'étape. Ajoute `critereReussite` si utile : comment savoir que c'est fait ? |
 | `capHebdo.jour`, `capHebdo.moment` | Le jour en minuscules, de `lundi` à `dimanche`, et un moment en texte libre. Évite les dates fixes. |
 | `approfondissement` | Facultatif. Tu peux y illustrer une `habitude`, une action en `reserve`, une décision dans la `boussole`, une `victoire` ou un `bilan`. |

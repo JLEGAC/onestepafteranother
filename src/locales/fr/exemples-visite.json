@@ -3,7 +3,9 @@
     "id": "retrouver-energie",
     "titre": "Retrouver de l'énergie",
     "resume": "Faire un peu de place au mouvement dans une semaine ordinaire.",
-    "usages": ["personnel"],
+    "usages": [
+      "personnel"
+    ],
     "vision": "Je veux me sentir plus en forme au quotidien.",
     "identite": "Je prends soin de mon énergie.",
     "pilier": "Bouger régulièrement",
@@ -22,13 +24,16 @@
       "boussole": "Est-ce que je garde ma pause pour marcher ou est-ce que j'y ajoute une autre course ?",
       "victoire": "J'ai fait ma première marche malgré une journée chargée.",
       "bilan": "Le midi me convient. La semaine prochaine, j'essaie aussi le vendredi."
-    }
+    },
+    "objectif": "Marcher deux fois par semaine"
   },
   {
     "id": "reprendre-projet-creatif",
     "titre": "Reprendre un projet créatif",
     "resume": "Revenir à une histoire laissée de côté en retrouvant le plaisir d'écrire.",
-    "usages": ["personnel"],
+    "usages": [
+      "personnel"
+    ],
     "vision": "Je veux garder une place pour la création dans mes semaines.",
     "identite": "Je fais de la place à mes idées créatives.",
     "pilier": "Écriture",
@@ -40,13 +45,16 @@
     "capHebdo": {
       "jour": "samedi",
       "moment": "Le matin"
-    }
+    },
+    "objectif": "Écrire une première scène"
   },
   {
     "id": "alleger-quotidien",
     "titre": "Alléger le quotidien à la maison",
     "resume": "Éviter de chercher une idée de dîner au dernier moment.",
-    "usages": ["personnel"],
+    "usages": [
+      "personnel"
+    ],
     "vision": "Je veux des soirées plus simples à la maison.",
     "identite": "Je simplifie mon organisation.",
     "pilier": "Repas de la semaine",
@@ -58,13 +66,16 @@
     "capHebdo": {
       "jour": "jeudi",
       "moment": "En début de soirée"
-    }
+    },
+    "objectif": "Simplifier les repas de la semaine"
   },
   {
     "id": "preparer-reunion",
     "titre": "Préparer une réunion utile",
     "resume": "Arriver avec une question claire sur laquelle le groupe peut décider.",
-    "usages": ["professionnel"],
+    "usages": [
+      "professionnel"
+    ],
     "vision": "Je veux que mes réunions débouchent sur des décisions concrètes.",
     "identite": "J'aide le groupe à savoir ce qu'il doit décider.",
     "pilier": "Préparation des réunions",
@@ -83,13 +94,16 @@
       "boussole": "Est-ce que ce point demande une discussion en réunion ou un simple message à lire ?",
       "victoire": "La réunion s'est terminée avec une décision claire et une personne chargée de la suite.",
       "bilan": "La question était claire, mais une information manquait. La prochaine fois, je l'enverrai avant la réunion."
-    }
+    },
+    "objectif": "Obtenir une décision en réunion"
   },
   {
     "id": "debloquer-dossier",
     "titre": "Débloquer un dossier qui stagne",
     "resume": "Identifier ce qui manque pour que le dossier puisse avancer.",
-    "usages": ["professionnel"],
+    "usages": [
+      "professionnel"
+    ],
     "vision": "Je veux faire avancer mes dossiers sans laisser les blocages s'accumuler.",
     "identite": "Je clarifie ce qui bloque et je propose la prochaine action.",
     "pilier": "Suivi des dossiers",
@@ -101,13 +115,16 @@
     "capHebdo": {
       "jour": "mercredi",
       "moment": "En début d'après-midi"
-    }
+    },
+    "objectif": "Faire avancer mon dossier"
   },
   {
     "id": "travail-de-fond",
     "titre": "Garder du temps pour le travail de fond",
     "resume": "Dégager un moment pour une tâche importante qu'on repousse.",
-    "usages": ["professionnel"],
+    "usages": [
+      "professionnel"
+    ],
     "vision": "Je veux avancer sur les sujets importants même quand mes journées sont chargées.",
     "identite": "Je réserve du temps à mes priorités.",
     "pilier": "Organisation de ma semaine",
@@ -119,6 +136,7 @@
     "capHebdo": {
       "jour": "lundi",
       "moment": "Le matin, pour réserver le créneau"
-    }
+    },
+    "objectif": "Protéger un créneau de concentration"
   }
 ]
