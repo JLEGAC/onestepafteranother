@@ -295,9 +295,6 @@ html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
 .vision-identities{align-items:start}
 
 /* Récompenses interactives */
-.reward-forest-row{display:flex;justify-content:flex-end;padding:6px 0}
-.reward-forest{touch-action:manipulation;min-height:44px;background:var(--white);border-color:var(--line)}
-.reward-forest .theme-swatch{width:24px;height:24px}
 .reward-preview-note,.reward-theme-sample{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--green-pale);color:var(--ink);font-size:14px}
 .reward-theme-sample p{margin:6px 0 0}
 .reward-experience{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;margin-bottom:8px;border:1px solid var(--line);border-radius:16px;background:var(--white)}
@@ -312,3 +309,8 @@ html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
 .modal-body .reward-spirograph-controls input{min-height:44px;padding:0;accent-color:var(--green);cursor:pointer}
 .reward-spirograph button{min-height:44px}
 @media(max-width:440px){.reward-experience{grid-template-columns:auto minmax(0,1fr)}.reward-experience button{grid-column:2;justify-self:start}}
+
+.profile-avatar{min-height:44px;max-width:60%;text-align:left}
+.profile-avatar span{font-size:20px;flex:none}
+
+.theme-option{touch-action:manipulation}

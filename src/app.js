@@ -230,8 +230,8 @@ function bindPageInteractions() {
     if (input.dataset.setting === "darkMode") { render(); return; }
     toast(input.checked ? tr("app.preference_activee") : tr("app.preference_desactivee"));
   }));
-  app.querySelector("[data-reward-forest]")?.addEventListener("click", () => {
-    if (rewardAccess.pressForest()) navigate("rewards");
+  app.querySelector('[data-theme-setting][value="forest"]')?.addEventListener("click", () => {
+    if (rewardAccess.pressForest()) render();
   });
   app.querySelectorAll("[data-open-reward]").forEach(button => button.addEventListener("click", () => {
     if (page === "rewards") rewardHost.open(button.dataset.openReward, levelFor(state.xp.total).level, rewardAccess.active());

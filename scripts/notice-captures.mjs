@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 try{
  await mkdir(out,{recursive:true});const page=await browser.newPage({locale:'fr-FR',viewport:{width:Number(process.env.CAPTURE_WIDTH)||1280,height:840},reducedMotion:'reduce'});
  await page.addInitScript(s=>{localStorage.setItem('upa-fallback',JSON.stringify(s));localStorage.setItem('upa-guide-v1:local',JSON.stringify({seen:true}));},state);
- for(const [route,name] of [['vision','vision'],['cible','identites'],['home','accueil'],['week','cap-hebdo'],['profile','mes-donnees'],['profile','dropbox']]){
+ for(const [route,name] of [['vision','vision'],['cible','identites'],['home','accueil'],['week','cap-hebdo'],['settings','mes-donnees'],['settings','dropbox']]){
   await page.goto(origin+'#'+route);await page.locator('#page-content').waitFor();
   if(route==='cible'){await page.locator('.board-goal summary').first().click();await page.locator('.identity-step summary').first().click();}
   const region=name==='mes-donnees'?page.locator('section').filter({has:page.locator('[data-action="export"]')}).last():name==='dropbox'?page.locator('#provider-settings'):null;

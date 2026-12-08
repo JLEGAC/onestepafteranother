@@ -53,7 +53,7 @@ test('identity and step UI expose contextual editing, optional substep before ac
 test('victory form links only identities, submits after selector and profile alone contains public page links',()=>{
  const s=fixture();s.daily={};const home=renderPage(s,'home');const form=home.slice(home.indexOf('id="win-form"'),home.indexOf('<div class="win-list">'));
  assert.match(form,/stone:i/);assert.doesNotMatch(form,/value="action:/);assert.ok(form.indexOf('Enregistrer ma victoire')>form.indexOf('</select>'));
- assert.doesNotMatch(home,/href="\.\/confidentialite.html/);const profile=renderPage(s,'profile');assert.match(profile,/confidentialite.html/);assert.match(profile,/data-setting="autoUpdates" checked/);assert.match(profile,/Vérifier maintenant/);
+ assert.doesNotMatch(home,/href="\.\/confidentialite.html/);const profile=renderPage(s,'profile');assert.match(profile,/confidentialite.html/);assert.doesNotMatch(profile,/data-setting="autoUpdates"/);const settings=renderPage(s,"settings");assert.match(settings,/data-setting="autoUpdates" checked/);assert.match(settings,/Vérifier maintenant/);
 });
 
 test('les objectifs et leurs étapes survivent à un export ; une étape antérieure reste accessible',()=>{
