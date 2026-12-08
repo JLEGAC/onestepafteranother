@@ -10,13 +10,13 @@ export const themeRewards = [
   {id:"soft-ink",name:tr("audit.ink"),level:1,dark:true}
 ];
 
-export function applyAppearance(preferences) {
+export function applyAppearance(preferences, { persist = true } = {}) {
   const theme=themeRewards.find(t=>t.id===preferences.theme)||themeRewards[0];
   const appearance=theme.dark || preferences.darkMode ? "dark" : "light";
   const root=document.documentElement;
   root.dataset.theme=theme.id;
   root.dataset.mode=appearance;
-  try{localStorage.setItem("upa-appearance",appearance);}catch{}
+  if (persist) try{localStorage.setItem("upa-appearance",appearance);}catch{}
   const paper=getComputedStyle(root).getPropertyValue("--paper").trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content",paper||(appearance==="dark"?"#151b19":"#f7f5ef"));
 }

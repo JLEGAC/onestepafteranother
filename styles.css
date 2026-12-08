@@ -244,3 +244,71 @@ html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
 :root:is([data-theme="night-grove"],[data-theme="soft-ink"]) .button-primary{color:#17211b;background:#c4dfbe}
 :root[data-theme="soft-ink"] .button-primary{color:#201f24;background:#e6cdae}
 :root:is([data-theme="night-grove"],[data-theme="soft-ink"]) .button-soft{background:var(--green-pale);color:var(--ink)}
+
+/* Compact identity cards; editing commands are available on demand. */
+.identity-admin{border-style:dashed}
+.identity-titlebar{display:flex;align-items:flex-start;justify-content:space-between;gap:.45rem}
+.identity-titlebar h1,.identity-titlebar h2{margin:0;min-width:0}
+.identity-title-link,.vision-identity-link{border:0;background:transparent;color:inherit;padding:.25rem;text-align:start;font:inherit;overflow-wrap:anywhere}
+.identity-tools{display:flex;gap:.25rem;flex:none}
+.identity-info>summary,.identity-menu>summary,.pillar-menu>summary{list-style:none;border:1px solid var(--line);border-radius:.7rem;cursor:pointer;min-width:2rem;min-height:2rem;display:grid;place-items:center;padding:.15rem}
+.identity-info>summary::-webkit-details-marker,.identity-menu>summary::-webkit-details-marker,.pillar-menu>summary::-webkit-details-marker{display:none}
+.identity-info,.identity-menu,.pillar-menu{position:relative}
+.identity-info>div,.identity-menu-panel{background:var(--white);border:1px solid var(--line);border-radius:.7rem;padding:.65rem;overflow-wrap:anywhere}
+.identity-tools :is(.identity-info,.identity-menu)>div,.pillar-menu>.identity-menu-panel{position:absolute;inset-inline-end:0;top:calc(100% + .25rem);width:min(14rem,64vw);box-shadow:0 .4rem 1rem #0002;z-index:3;display:grid;gap:.35rem}
+.identity-info p,.vision-description{white-space:pre-wrap;margin:0;color:var(--ink)}
+.admin-label{color:var(--muted)}
+.pillar-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.75rem 0 0}
+.pillar-chip-group{display:flex;max-width:100%;gap:.16rem}
+.pillar-chip{border:1px solid var(--line);border-radius:.65rem;padding:.35rem .45rem;background:var(--white);color:var(--ink);text-align:left;overflow-wrap:anywhere;min-width:0}
+.pillar-chip[aria-pressed="true"]{background:var(--green-pale);border-color:var(--green);font-weight:700}
+.pillar-number{display:inline-grid;place-items:center;background:var(--green-pale);color:var(--ink);min-width:1.45rem;border-radius:.35rem;font-size:.8rem;padding:.1rem .23rem;font-weight:700}
+.identity-board-section{margin:1rem 0 0}
+.identity-board-section h3{margin:0 0 .4rem;font-size:.92rem}
+.board-goal>summary{padding-block:.25rem;overflow-wrap:anywhere}
+.goal-controls{display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.6rem}
+.vision-tile{min-width:0}
+.vision-identity-link{display:grid;justify-items:center;text-align:center;gap:.25rem}
+.vision-identity-link .chosen-symbol{font-size:2rem;line-height:1.25}
+.vision-tile .vision-description{display:none;margin:.4rem 0;text-align:start;overflow-wrap:anywhere}
+.vision-overview{margin-bottom:.55rem;color:var(--green)}
+.vision-overview summary{cursor:pointer;min-height:32px}
+.vision-overview .hide-descriptions,.vision-overview[open] .show-descriptions{display:none}
+.vision-overview[open] .hide-descriptions,.vision-overview[open]+.vision-identities .vision-description{display:block}
+.vision-overview[open] .hide-descriptions{display:inline}
+.avatar-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.8rem,1fr));gap:.5rem}
+.avatar-choice{display:grid;place-items:center;min-height:3.3rem;border:1px solid var(--line);border-radius:.7rem;cursor:pointer}
+.avatar-choice span{font-size:1.65rem}
+.avatar-choice:has(:checked){background:var(--green-pale);border-color:var(--green)}
+@media(max-width:680px){
+  .vision-identities{grid-auto-flow:column;grid-auto-columns:100%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory}
+  .vision-tile{scroll-snap-align:start}
+}
+@media(max-width:420px){.topbar .brand img{width:98px}}
+/* Expanded panels stay in the document flow inside the swipeable column. */
+.identity-titlebar:has(.identity-tools details[open]){flex-wrap:wrap}
+.identity-tools:has(details[open]){flex-wrap:wrap;flex:1 0 100%}
+.identity-tools details[open]{flex:1;min-width:0}
+.identity-tools details[open]>div,.pillar-menu[open]>.identity-menu-panel{position:static;width:auto;box-shadow:none;margin-top:.35rem}
+.pillar-chip-group:has(.pillar-menu[open]){flex:1 0 100%;flex-wrap:wrap}
+.pillar-menu[open]{flex:1;min-width:min(100%,13rem)}
+.vision-identities{align-items:start}
+
+/* Récompenses interactives */
+.reward-forest-row{display:flex;justify-content:flex-end;padding:6px 0}
+.reward-forest{touch-action:manipulation;min-height:44px;background:var(--white);border-color:var(--line)}
+.reward-forest .theme-swatch{width:24px;height:24px}
+.reward-preview-note,.reward-theme-sample{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--green-pale);color:var(--ink);font-size:14px}
+.reward-theme-sample p{margin:6px 0 0}
+.reward-experience{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;margin-bottom:8px;border:1px solid var(--line);border-radius:16px;background:var(--white)}
+.reward-experience>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--green-pale);color:var(--green);font-size:25px}
+.reward-experience p,.reward-spirograph p{margin:0 0 5px;color:var(--ink);font-size:14px;line-height:1.45}
+.reward-experience small{color:var(--muted)}
+.reward-experience button{min-height:44px}
+.reward-spirograph{display:grid;gap:12px}
+.reward-spirograph canvas{display:block;width:min(100%,36dvh,320px);height:auto;aspect-ratio:1;margin:auto;border-radius:18px;background:#172b2c}
+.reward-spirograph-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.modal-body .reward-spirograph-controls label{font-size:14px;color:var(--ink);gap:0}
+.modal-body .reward-spirograph-controls input{min-height:44px;padding:0;accent-color:var(--green);cursor:pointer}
+.reward-spirograph button{min-height:44px}
+@media(max-width:440px){.reward-experience{grid-template-columns:auto minmax(0,1fr)}.reward-experience button{grid-column:2;justify-self:start}}

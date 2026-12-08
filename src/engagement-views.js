@@ -1,5 +1,6 @@
 import { attrText, tr, formatLocale } from "./i18n.js";
 import { symbolPicker, symbolMark, symbolText } from "./ui/symbol-picker.js";
+import { listRewards } from "./rewards/rewards.js";
 import { badgesFor, themeRewards, levelFor } from "./gamification.js";
 import { activeHabits, dateShift, habitDaySummary, habitStreak, isHabitDone, monthGrid, isoFromMonthDay, challengeProgress } from "./engagement.js";
 import { mondayISO, todayISO } from "./data.js";
@@ -135,17 +136,31 @@ export function capsuleForm(capsule = null) {
   return `<form id="capsule-form"><label>${tr("engagement_views.titre")}<input name="title" required maxlength="80" placeholder="${attrText("engagement_views.ex_sortir_du_stress")}" value="${esc(capsule?.title || "")}"></label><label>${tr("engagement_views.ce_que_cette_capsule_peut_t_apporter")}<textarea name="description" required rows="2" placeholder="${attrText("engagement_views.une_idee_a_retenir_ou_un_exercice_a_essayer")}">${esc(capsule?.description || "")}</textarea></label><label>${tr("engagement_views.categorie")}<select name="category">${values}</select></label><label>${tr("engagement_views.duree_estimee")} <small>${tr("engagement_views.facultatif")}</small><input name="duration" maxlength="12" placeholder="${attrText("engagement_views.1_min_30")}" value="${esc(capsule?.duration || "")}"></label><label>${tr("engagement_views.lien_vers_la_video")}<input name="url" type="url" placeholder="${attrText("engagement_views.https")}" value="${esc(capsule?.url || "")}"></label><p class="form-hint">${tr("engagement_views.ajoute_un_lien_https_la_capsule_et_son_lien_restent_enr")}</p><input type="hidden" name="id" value="${esc(capsule?.id || "")}"></form>`;
 }
 
-export function renderRewardsPage(state) {
+export function renderRewardsPage(state, preview = false) {
   const badges = badgesFor(state);
   const level = levelFor(state.xp.total);
+  const experiences = listRewards().map(reward => {
+    const locked = level.level < reward.level;
+    const status = locked ? tr("engagement_views.niveau_1", reward.level) : tr("engagement_views.debloque");
+    return `<article class="reward-experience"><span aria-hidden="true">${reward.icon}</span><div>
+      <h3>${tr("rewards." + reward.id + ".title")}</h3><p>${tr("rewards." + reward.id + ".description")}</p>
+      <small>${locked ? "🔒 " : ""}${status}</small></div>
+      ${(!locked || preview) ? `<button type="button" class="button button-outline" data-open-reward="${reward.id}">${tr(preview ? "rewards.preview" : "rewards.open")}</button>` : ""}</article>`;
+  }).join("");
   const themes = themeRewards.map(theme => {
     const locked = level.level < theme.level;
-    return `<label class="theme-option ${state.preferences.theme === theme.id ? "selected" : ""} ${locked ? "locked" : ""}"><input type="radio" name="theme" data-theme-setting value="${theme.id}" ${state.preferences.theme === theme.id ? "checked" : ""} ${locked ? "disabled" : ""}><span class="theme-swatch theme-${theme.id}">✦</span><b>${theme.name}</b><small>${locked ? `${tr("engagement_views.niveau_1", theme.level)}` : tr("engagement_views.debloque")}</small></label>`;
+    const selected = state.preferences.theme === theme.id;
+    const name = `<span class="theme-swatch theme-${theme.id}" aria-hidden="true">✦</span><b>${esc(theme.name)}</b><small>${locked ? tr("engagement_views.niveau_1", theme.level) : tr("engagement_views.debloque")}</small>`;
+    return preview
+      ? `<button type="button" class="theme-option" data-preview-theme="${theme.id}">${name}<small>${tr("rewards.preview")}</small></button>`
+      : `<label class="theme-option ${selected ? "selected" : ""} ${locked ? "locked" : ""}"><input type="radio" name="theme" data-theme-setting value="${theme.id}" ${selected ? "checked" : ""} ${locked ? "disabled" : ""}>${name}</label>`;
   }).join("");
   return `<div class="page-title-row"><div><h1>${tr("engagement_views.mes_recompenses")}</h1></div><span class="tool-points">✨ ${state.xp.total}</span></div>
-    <section class="section"><div class="section-heading"><div><div class="eyebrow">${tr("engagement_views.collection_de_badges")}</div><h2>${tr("engagement_views.1_2_obtenus", badges.filter(item => item.unlocked).length, badges.length)}</h2></div></div><div class="badge-grid">${badges.map(badge => `<article class="badge-card ${badge.unlocked ? "unlocked" : "locked"}"><span>${badge.unlocked ? badge.icon : "🔒"}</span><b>${esc(badge.title)}</b><small>${esc(badge.description)}</small></article>`).join("")}</div></section>
+    ${preview ? `<p class="reward-preview-note" data-reward-preview><b>${tr("rewards.tester")}</b> · ${tr("rewards.testerNote")}</p>` : ""}
+    <section class="section"><div class="section-heading"><h2>${tr("rewards.experiences")}</h2></div>${experiences}</section>
+    <section class="section"><div class="section-heading"><div><div class="eyebrow">${tr("engagement_views.collection_de_badges")}</div><h2>${tr("engagement_views.1_2_obtenus", badges.filter(item => item.unlocked).length, badges.length)}</h2></div></div><div class="badge-grid">${badges.map(badge => `<article class="badge-card ${badge.unlocked ? "unlocked" : preview ? "reward-badge-preview" : "locked"}"><span>${badge.unlocked || preview ? badge.icon : "🔒"}</span><b>${esc(badge.title)}</b><small>${esc(badge.description)}</small>${preview && !badge.unlocked ? `<small>🔒 ${tr("rewards.locked")}</small>` : ""}</article>`).join("")}</div></section>
     <section class="section"><div class="section-heading"><div><div class="eyebrow">${tr("engagement_views.apparence")}</div><h2>${tr("engagement_views.choisis_ton_ambiance")}</h2></div></div><div class="theme-grid">${themes}</div><p class="form-hint">${tr("engagement_views.de_nouvelles_ambiances_se_devoilent_avec_les_niveaux_te")}</p></section>
-    <button class="button button-outline wide" data-page="profile">${tr("engagement_views.retour_au_profil")}</button>`;
+    <button class="button button-outline wide" data-page="progress">${tr("layout.progressBack")}</button>`;
 }
 
 function habitSymbol(state,habit){

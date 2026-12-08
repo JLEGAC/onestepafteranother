@@ -60,7 +60,7 @@ test('les objectifs et leurs étapes survivent à un export ; une étape antéri
  const s=fixture();s.goals=[{id:'g',pillarId:'p',title:'Un dossier à jour'}];s.steps[0].goalId='g';s.profile.qualities='Patience';s.profile.resonance=['Écoute'];
  const after=validateImport(exportObject(s));assert.deepEqual(after.goals,s.goals);assert.deepEqual(after.steps,s.steps);assert.deepEqual(after.actions,s.actions);
  const board=renderPage(after,'cible'),vision=renderPage(after,'vision');
- assert.match(board,/data-disclosure="g"><summary>Un dossier à jour/);assert.match(board,/Étapes à classer/);
+ assert.match(board,/data-disclosure="g"><summary>.*Un dossier à jour/);assert.match(board,/Étapes à classer/);
  assert.match(vision,/Patience/);assert.match(vision,/Écoute/);assert.doesNotMatch(vision,/Un dossier à jour/);
 });
 

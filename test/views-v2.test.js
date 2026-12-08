@@ -160,3 +160,17 @@ test("latest interface choices keep objective symbol in its title and clean page
   assert.equal(week.includes("🧭 Cap Hebdo"), false);
   assert.ok(renderPage(state, "profile").includes('data-setting="darkMode"'));
 });
+
+test("the spirograph unlocks at level 2 while preview leaves the real theme controls unavailable", () => {
+  const state = createInitialState();
+  state.xp.total = 99;
+  assert.doesNotMatch(renderPage(state, "rewards"), /data-open-reward=/);
+  const preview = renderPage(state, "rewards", true);
+  assert.match(preview, /data-open-reward="spirograph"/);
+  assert.match(preview, /data-preview-theme="lavender"/);
+  assert.doesNotMatch(preview, /data-theme-setting/);
+  state.xp.total = 100;
+  const unlocked = renderPage(state, "rewards");
+  assert.match(unlocked, /data-open-reward="spirograph"/);
+  assert.doesNotMatch(unlocked, /data-reward-preview/);
+});

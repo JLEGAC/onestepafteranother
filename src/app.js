@@ -1,3 +1,5 @@
+import { createRewardAccess } from "./rewards/rewards.js";
+import { createRewardHost } from "./rewards/reward-host.js";
 import {applyAppearance} from "./appearance.js";
 import { quickCapture, resumeForm, bindSearch, previousActions } from "./journey.js";
 import { modalController } from "./ui/modal-focus.js";
@@ -8,11 +10,11 @@ import { dropboxConnected,dropboxMode,safetyCopy } from "./cloud/dropbox.js";
 import { discovery } from "./ui/discovery.js";
 let guide;
 import { bindSymbolPicker, symbolFields, symbolMark } from "./ui/symbol-picker.js";
-import { setPillarFilter, goalForm, pillarForm, identityStepForm } from "./identity-views.js";
+import { isAdminSpace, setPillarFilter, goalForm, pillarForm, identityStepForm } from "./identity-views.js";
 import { blockers, dependencyError, editError, scheduleIssue, stepDone, stepActions } from "./identity.js";
 import { addXP, badgesFor, levelFor, milestoneFor, pointsForAction, themeRewards } from "./gamification.js";
 import { createInitialState, exportObject, getCurrentWeek, loadState, newId, saveState, stoneProgress, todayISO, validateImport } from "./data.js";
-import { actionForm, appShell, blockerForm, customToolForm, decisionForm, modal, retroForm, scheduleActionForm, selectHistoryDate, shiftHistoryDate, stoneForm, stepForm, visionForm, weeklyObjectiveForm } from "./views.js";
+import { avatarFor, avatarForm, actionForm, appShell, blockerForm, customToolForm, decisionForm, modal, retroForm, scheduleActionForm, selectHistoryDate, shiftHistoryDate, stoneForm, stepForm, visionForm, weeklyObjectiveForm } from "./views.js";
 import { changeHabitMonth, selectHabitDate, selectHabitFilter, habitForm, challengeForm, capsuleForm } from "./engagement-views.js";
 import { createChallenge, expireChallenges, markCapsuleWatched, markChallengeDay, stopChallenge, toggleHabit, toggleHabitHistory } from "./engagement.js";
 import { canPlaceInTimeSlot } from "./planning.js";
@@ -43,13 +45,22 @@ const app = document.querySelector("#app");
 const modalRoot = document.querySelector("#modal-root");
 const sheet = modalController(modalRoot,closeModal);
 const toastRoot = document.querySelector("#toast-root");
+const rewardAccess = createRewardAccess();
+const rewardHost = createRewardHost({ root: modalRoot, modal, show: showModal });
+let rewardThemePreview = "";
+
+function drawAppearance() {
+  if (rewardThemePreview) {
+    applyAppearance({ ...state.preferences, theme: rewardThemePreview }, { persist: false });
+  } else applyAppearance(state.preferences, { persist: !rewardAccess.active() });
+}
 
 function render() {
-  applyAppearance(state.preferences);
+  drawAppearance();
   const oldBoard=app.querySelector(".identity-board");
   const boardX=oldBoard?.scrollLeft || 0;
   const previousIdentity=app.querySelector("[data-identity-select]")?.value;
-  app.innerHTML = appShell(state, page);
+  app.innerHTML = appShell(state, page, rewardAccess.active());
   if (installPrompt && page === "home" && !window.matchMedia("(display-mode: standalone)").matches) {
     const banner = document.createElement("div");
     banner.className = "install-banner";
@@ -58,13 +69,13 @@ function render() {
   }
   document.querySelectorAll("[data-disclosure]").forEach(el=>{if(disclosures.has(el.dataset.disclosure))el.open=disclosures.get(el.dataset.disclosure);});
   const board=app.querySelector(".identity-board"); if(board)board.scrollLeft=boardX;
-  app.querySelectorAll("[data-pillar-filter]").forEach(el=>el.onchange=()=>{setPillarFilter(el.dataset.pillarFilter,el.value); render(); Array.from(app.querySelectorAll("[data-pillar-filter]")).find(x=>x.dataset.pillarFilter===el.dataset.pillarFilter)?.focus();});
   bindSearch(app,state);
   app.querySelector("#journey-results")?.addEventListener("click",event=>{
     const button=event.target.closest("[data-search-id]"); if(!button)return;
     const id=button.dataset.searchId;
     if(button.dataset.searchKind==="action")return handleAction("edit-action",{id});
     const goal=state.goals.find(x=>x.id===id),pillar=state.pillars.find(x=>x.id===goal?.pillarId);
+    if(goal?.archivedAt || pillar?.archivedAt){navigate("archive");return;}
     if(pillar){setPillarFilter(pillar.stoneId,"");disclosures.set(pillar.id,true);disclosures.set(id,true);navigate("identity/"+encodeURIComponent(pillar.stoneId));const target=[...app.querySelectorAll("details.board-goal")].find(x=>x.dataset.disclosure===id)?.querySelector("summary");target?.focus();target?.scrollIntoView({block:"center"});}
   });
   const switcher=app.querySelector("[data-identity-select]");
@@ -85,8 +96,14 @@ function render() {
   guide?.refresh();
 }
 
-function navigate(next, replace = false) {
+function setRoute(next) {
+  if (page !== next && page === "rewards") closeModal();
+  rewardAccess.route(next);
   page = next;
+}
+
+function navigate(next, replace = false) {
+  setRoute(next);
   if(location.hash===`#${next}`)replace=true;
   const url = `#${next}`;
   if (replace) history.replaceState({ page }, "", url); else history.pushState({ page }, "", url);
@@ -95,12 +112,21 @@ function navigate(next, replace = false) {
   document.querySelector("#page-content")?.focus({preventScroll:true});
 }
 
+function clearRewardModal() {
+  rewardHost.clear();
+  if (rewardThemePreview) {
+    rewardThemePreview = "";
+    applyAppearance(state.preferences, { persist: false });
+  }
+}
+
 function showModal(html) {
+  clearRewardModal();
   sheet.show(html);
   bindModalInteractions();
 }
 
-function closeModal() { sheet.close(); pendingAction = null; }
+function closeModal() { clearRewardModal(); sheet.close(); pendingAction = null; }
 
 function toast(message, emoji = "✨") {
   toastRoot.innerHTML = `<div class="toast"><span>${emoji}</span>${message}</div>`;
@@ -204,6 +230,20 @@ function bindPageInteractions() {
     if (input.dataset.setting === "darkMode") { render(); return; }
     toast(input.checked ? tr("app.preference_activee") : tr("app.preference_desactivee"));
   }));
+  app.querySelector("[data-reward-forest]")?.addEventListener("click", () => {
+    if (rewardAccess.pressForest()) navigate("rewards");
+  });
+  app.querySelectorAll("[data-open-reward]").forEach(button => button.addEventListener("click", () => {
+    if (page === "rewards") rewardHost.open(button.dataset.openReward, levelFor(state.xp.total).level, rewardAccess.active());
+  }));
+  app.querySelectorAll("[data-preview-theme]").forEach(button => button.addEventListener("click", () => {
+    if (page !== "rewards" || !rewardAccess.active()) return;
+    const theme = themeRewards.find(item => item.id === button.dataset.previewTheme);
+    if (!theme) return;
+    showModal(modal(theme.name, `<div class="reward-theme-sample"><b>${tr("rewards.preview")}</b><p>${tr("rewards.themeNote")}</p></div>`, "", tr("rewards.close")));
+    rewardThemePreview = theme.id;
+    drawAppearance();
+  }));
   app.querySelector("[data-theme-select]")?.addEventListener("change",async event=>{
     const theme=themeRewards.find(t=>t.id===event.currentTarget.value);
     if(!theme||theme.level>levelFor(state.xp.total).level)return;
@@ -288,6 +328,11 @@ function bindScheduleDragInteractions() {
 }
 
 function bindModalInteractions() {
+  modalRoot.querySelector("#avatar-form")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    state.profile.avatar=avatarFor({profile:{avatar:new FormData(event.currentTarget).get("avatar")}});
+    await persist();closeModal();render();app.querySelector('[data-action="avatar"]')?.focus({preventScroll:true});
+  });
   bindSymbolPicker(modalRoot);
   modalRoot.querySelector("#quick-action")?.addEventListener("submit", async event=>{
     event.preventDefault();
@@ -354,6 +399,13 @@ async function handleAction(action, data = {}) {
     const next={...state,actions:state.actions.map(x=>x.id===record.id?{...x,status:action==="resume-drop"?"abandoned":(x.stoneId?"reserve":"unassigned"),weekId:"",plannedDate:"",slot:""}:x)};
     const error=editError(state,next);if(error)return formError(error);
     state=next;await persist();render();showModal(resumeForm(state));return;
+  }
+  if (action === "avatar") return showModal(avatarForm(state));
+  if (action === "filter-pillar") {
+    const trigger=app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`);
+    const value=trigger?.getAttribute("aria-pressed")==="true"?"":data.id;
+    setPillarFilter(data.stone,value);render();
+    app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`)?.focus({preventScroll:true});return;
   }
   if (action === "close-modal") return closeModal();
   if (action === "new-action") return showModal(actionForm(state, null, data.stone || "", data.step || ""));
@@ -746,7 +798,7 @@ function fillStoneTemplate(key) {
 }
 
 async function createAdminStone() {
-  const exists = state.stones.find(item => item.templateId==="admin" || item.title.toLocaleLowerCase("fr").includes("gestion, admin & obligations") || item.title===tr("app.gestion_admin_obligations_3"));
+  const exists = state.stones.find(isAdminSpace);
   if (exists) { toast(tr("app.cet_objectif_existe_deja"), "📁"); return; }
   state.stones.unshift({ id: newId("stone"), templateId:"admin", title: tr("app.gestion_admin_obligations_3"), icon: "📁", success: tr("app.mes_demarches_importantes_sont_traitees_et_mes_document"), anchor: tr("app.liberer_de_l_espace_mental"), due: "" });
   await persist(); render(); celebrate(tr("app.objectif_admin_cree_tu_peux_y_rattacher_tes_taches"));
@@ -920,7 +972,25 @@ function resetData() {
   state = createInitialState(); persist().then(() => { render(); closeModal(); navigate("home", true); });
 }
 
-window.addEventListener("popstate", () => { closeModal(); page = location.hash.slice(1) || "home"; render(); document.querySelector("#page-content")?.focus({preventScroll:true}); });
+function syncRoute() {
+  const next = location.hash.slice(1) || "home";
+  if (next === page) return;
+  setRoute(next);
+  closeModal();
+  render();
+  document.querySelector("#page-content")?.focus({preventScroll:true});
+}
+window.addEventListener("popstate", syncRoute);
+window.addEventListener("hashchange", syncRoute);
+
+function revokeRewardPreview() {
+  if (!rewardAccess.reset()) return;
+  closeModal();
+  render();
+  document.querySelector("#page-content")?.focus({preventScroll:true});
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) revokeRewardPreview(); });
+window.addEventListener("pagehide", revokeRewardPreview);
 
 window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); installPrompt = event; guide?.installChanged(); if(!hasDraft()) render(); });
 window.addEventListener("appinstalled", () => { installPrompt = null; render(); toast(tr("app.un_pas_apres_l_autre_est_installe_sur_ton_appareil"), "📲"); });

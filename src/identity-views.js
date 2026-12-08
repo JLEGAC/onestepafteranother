@@ -5,8 +5,19 @@ import { modal, actionCard } from './views.js';
 import { identityTitle, stepActions, stepDone, blockers, activeAction } from './identity.js';
 export const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (label, action, attrs='') => `<button type="button" class="button button-outline button-small" data-action="${action}" ${attrs}>${label}</button>`;
+export function isAdminSpace(stone) {
+  const title=String(stone.title||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z]+/g," ").trim();
+  return stone.templateId==="admin" || /^(gestion admin (et )?obligations|gestion et obligations|management admin (and )?obligations|admin paperwork (and )?commitments)$/.test(title);
+}
+export function orderedIdentities(state) {
+  const active=state.stones.filter(s=>!s.archivedAt);
+  return [...active.filter(s=>!isAdminSpace(s)),...active.filter(isAdminSpace)];
+}
 export function identityCards(state) {
-  return `<div class="vision-identities">${state.stones.filter(s=>!s.archivedAt).map(s=>`<button class="vision-tile" data-action="stone-detail" data-id="${esc(s.id)}">${symbolMark(s,"icon","🎯")}<strong>${esc(s.title)}</strong>${s.description?`<small>${esc(s.description)}</small>`:''}</button>`).join('') || button(tr("identity_views.creer_mon_identite"),'new-stone')}</div>`;
+  const items=orderedIdentities(state);
+  if(!items.length)return button(tr("identity_views.creer_mon_identite"),"new-stone");
+  return `<details class="vision-overview" data-disclosure="vision:descriptions"><summary><span aria-hidden="true">ⓘ</span> <span class="show-descriptions">${tr("layout.showDescriptions")}</span><span class="hide-descriptions">${tr("layout.hideDescriptions")}</span></summary></details>
+    <div class="vision-identities" tabindex="0" role="region" aria-label="${attrText("layout.visionCards")}">${items.map(s=>`<article class="vision-tile${isAdminSpace(s)?" identity-admin":""}"><button type="button" class="vision-identity-link" data-action="stone-detail" data-id="${esc(s.id)}">${symbolMark(s,"icon","🎯")}<strong>${esc(s.title)}</strong></button>${s.description||s.success?`<p class="vision-description">${esc(s.description||s.success)}</p>`:""}</article>`).join("")}</div>`;
 }
 const filters=new Map();
 export function setPillarFilter(stone,pillar){filters.set(stone,pillar);}
@@ -14,8 +25,8 @@ export function goalForm(pillar,goal){
   return modal(tr(goal?'board.edit':'board.add'),`<form id="goal-form"><input type="hidden" name="pillar" value="${esc(pillar.id)}"><input type="hidden" name="id" value="${esc(goal?.id)}"><label>${tr("board.result")}<input name="title" maxlength="160" required value="${esc(goal?.title)}"></label></form>`,`<button class="button button-primary wide" form="goal-form">${tr("views.enregistrer")}</button>`);
 }
 export function identityIndex(state) {
-  const active=state.stones.filter(s=>!s.archivedAt);
-  return `<div class="page-title-row"><h1>${identityTitle(state)}</h1>${button(tr("identity_views.ajouter_une_identite"),'new-stone')}</div><p class="section-copy">${tr("identity_views.les_differentes_facettes_de_la_personne_que_tu_veux_etr")} ${state.stones.some(s=>s.templateId==="admin")?"":button(tr("board.admin"),"new-admin-stone")}</p>${active.length?`<label class="identity-picker">${tr("audit.pickIdentity")}<select data-identity-select>${active.map((s,i)=>`<option value="${i}">${esc(s.title)}</option>`).join("")}</select></label><div class="identity-board">${active.map(s=>`<article class="board-column">${identityDetail(state,s.id,true)}</article>`).join("")}</div>`:identityCards(state)}`;
+  const active=orderedIdentities(state);
+  return `<div class="page-title-row"><h1>${identityTitle(state)}</h1>${button(tr("identity_views.ajouter_une_identite"),'new-stone')}</div><p class="section-copy">${tr("identity_views.les_differentes_facettes_de_la_personne_que_tu_veux_etr")} ${state.stones.some(isAdminSpace)?"":button(tr("board.admin"),"new-admin-stone")}</p>${active.length?`<label class="identity-picker">${tr("audit.pickIdentity")}<select data-identity-select>${active.map((s,i)=>`<option value="${i}">${esc(s.title)}</option>`).join("")}</select></label><div class="identity-board" tabindex="0" role="region" aria-label="${attrText("layout.visionCards")}">${active.map(s=>`<article class="board-column${isAdminSpace(s)?" identity-admin":""}">${identityDetail(state,s.id,true)}</article>`).join("")}</div>`:identityCards(state)}`;
 }
 export function identityDetail(state,id,column=false) {
   const s=state.stones.find(x=>x.id===id);if(!s)return identityIndex(state);
@@ -37,19 +48,28 @@ export function identityDetail(state,id,column=false) {
   const week=getCurrentWeek(state);
   const completed=state.actions.filter(a=>a.stoneId===id&&a.status==="done"&&typeof a.completedAt==="string"&&a.completedAt.slice(0,10)>=week.start&&a.completedAt.slice(0,10)<=week.end).length;
   const direct=state.actions.filter(a=>a.stoneId===id&&!a.stepId&&activeAction(a));
-  const filtered=filters.get(id)||'';
-  function goalRows(p){
+  const filtered=pillars.some(p=>p.id===filters.get(id))?filters.get(id):"";
+  const pill=(value,label)=>`<button type="button" class="pillar-chip" data-action="filter-pillar" data-stone="${esc(id)}" data-id="${esc(value)}" aria-pressed="${filtered===value}">${label}</button>`;
+  const badge=(p,index)=>`<span class="pillar-number" title="${esc(p.title)}"><span class="visually-hidden">${esc(p.title)} · </span>${index+1}</span>`;
+  const goalRows=pillars.flatMap((p,index)=>{
+    if(filtered && filtered!==p.id)return [];
     const goals=state.goals.filter(g=>g.pillarId===p.id);
     const roots=state.steps.filter(x=>x.pillarId===p.id&&!x.parentStepId);
     const loose=roots.filter(x=>!goals.some(g=>g.id===x.goalId));
-    return goals.filter(g=>!g.archivedAt).map(g=>`<details class="board-goal" data-disclosure="${esc(g.id)}"><summary>${esc(g.title)}</summary>${archive("goals",g)}${button(tr("board.edit"),'edit-goal',`data-id="${esc(g.id)}"`)}${roots.filter(x=>x.goalId===g.id).map(stepCard).join('')}${button(tr("identity_views.ajouter_une_etape"),'new-step',`data-stone="${esc(id)}" data-goal="${esc(g.id)}" data-pillar="${esc(p.id)}"`)}</details>`).join('')+
-    (loose.length?`<details class="board-goal" data-disclosure="loose:${esc(p.id)}"><summary>${tr('board.loose')}</summary>${loose.map(stepCard).join('')}</details>`:'')+button(tr('board.add'),'new-goal',`data-pillar="${esc(p.id)}"`);
-  }
-  return `${column?'':`<button class="text-button" data-page="cible">← ${identityTitle(state)}</button>`}<section class="identity-intro"><div class="page-title-row">${column?`<h2><button class="text-button" data-action="stone-detail" data-id="${esc(id)}">${symbolMark(s,"icon","🎯")} ${esc(s.title)}</button></h2>`:`<h1>${symbolMark(s,"icon","🎯")} ${esc(s.title)}</h1>`}${button(tr("identity_views.modifier"),'edit-stone',`data-id="${esc(id)}"`)}${archive("stones",s)}</div><p>${s.archivedAt?`<strong>${tr("audit.archive")} · </strong>`:""}${esc(s.description||'')}</p><small>${tr("audit.identityProgress",completed)}</small>${s.anchor?`<p class="form-hint">${esc(s.anchor)}</p>`:''}</section>
-    <section class="section"><div class="section-heading"><h2>${tr("identity_views.mes_habitudes_aidantes")}</h2>${button(tr("identity_views.ajouter"),'new-habit',`data-stone="${esc(id)}"`)}</div><div class="identity-habits">${habits.map(h=>button(`${symbolMark(s,"icon") || symbolMark(h,"emoji","🌱")} ${esc(h.title)}`,'edit-habit',`data-id="${esc(h.id)}"`)).join('')||`<p class="form-hint">${tr("identity_views.les_gestes_reguliers_qui_soutiennent_cette_identite_res")}</p>`}</div></section>
-    <section class="section"><div class="section-heading"><h2>${tr("identity_views.mes_piliers")}</h2>${button(tr("identity_views.ajouter_un_pilier"),'new-pillar',`data-stone="${esc(id)}"`)}</div>${pillars.length>1?`<label>${tr('board.filter')}<select data-pillar-filter="${esc(id)}"><option value="">${tr('board.all')}</option>${pillars.map(p=>`<option value="${esc(p.id)}" ${p.id===filtered?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>`:''}
-    ${pillars.filter(p=>!pillars.some(v=>v.id===filtered)||p.id===filtered).map(p=>`<details class="identity-pillar" data-disclosure="${esc(p.id)}" open><summary><span><strong>${symbolMark(p)} ${esc(p.title)}</strong>${p.description?`<small>${esc(p.description)}</small>`:''}</span><span aria-hidden="true">⌄</span></summary><div class="pillar-content"><div class="pillar-tools">${archive("pillars",p)}${button(tr("identity_views.modifier_le_pilier"),'edit-pillar',`data-id="${esc(p.id)}"`)}</div>${goalRows(p)}</div></details>`).join('')}
-    </section>${direct.length?`<section class="section"><h2>${tr("identity_views.actions_a_organiser")}</h2><p class="form-hint">${tr("identity_views.tes_actions_existantes_sont_conservees_avec_modifier_tu")}</p>${direct.map(a=>actionCard(state,a,true)).join('')}</section>`:''}`;
+    return [...goals.filter(g=>!g.archivedAt).map(g=>`<details class="board-goal" data-disclosure="${esc(g.id)}"><summary>${badge(p,index)} <span>${esc(g.title)}</span></summary><div class="goal-controls">${button(tr("board.edit"),'edit-goal',`data-id="${esc(g.id)}"`)}${archive("goals",g)}</div>${roots.filter(x=>x.goalId===g.id).map(stepCard).join("")}${button(tr("identity_views.ajouter_une_etape"),'new-step',`data-stone="${esc(id)}" data-goal="${esc(g.id)}" data-pillar="${esc(p.id)}"`)}</details>`),
+      ...(loose.length?[`<details class="board-goal" data-disclosure="loose:${esc(p.id)}"><summary>${badge(p,index)} ${tr('board.loose')}</summary>${loose.map(stepCard).join("")}</details>`]:[])];
+  }).join("");
+  const heading=`${symbolMark(s,"icon","🎯")} ${esc(s.title)}`;
+  return `${column?'':`<button class="text-button" data-page="cible">← ${identityTitle(state)}</button>`}
+    <section class="identity-intro"><div class="identity-titlebar">${column?`<h2><button class="identity-title-link" data-action="stone-detail" data-id="${esc(id)}">${heading}</button></h2>`:`<h1>${heading}</h1>`}
+      <div class="identity-tools">${s.description||s.success||s.anchor?`<details class="identity-info" data-disclosure="info:${esc(id)}"><summary aria-label="${attrText("layout.identityDescription",esc(s.title))}">ⓘ</summary><div><p>${esc(s.description||s.success)}</p>${s.anchor?`<p>${esc(s.anchor)}</p>`:""}</div></details>`:""}
+      <details class="identity-menu" data-disclosure="identity-menu:${esc(id)}"><summary aria-label="${attrText("layout.manageIdentity",esc(s.title))}">⋯</summary><div class="identity-menu-panel">${button(tr("identity_views.modifier"),'edit-stone',`data-id="${esc(id)}"`)}${button(tr("identity_views.ajouter_un_pilier"),'new-pillar',`data-stone="${esc(id)}"`)}${button(tr("layout.addHabit"),'new-habit',`data-stone="${esc(id)}"`)}${archive("stones",s)}<small>${tr("audit.identityProgress",completed)}</small></div></details></div>
+    </div>${isAdminSpace(s)?`<small class="admin-label">${tr("layout.adminSpace")}</small>`:""}${s.archivedAt?`<small>${tr("audit.archive")}</small>`:""}</section>
+    ${pillars.length?`<div class="pillar-chips" role="group" aria-label="${attrText("board.filter")}">${pill("",tr("layout.all"))}${pillars.map((p,index)=>`<div class="pillar-chip-group">${pill(p.id,`${badge(p,index)} ${symbolMark(p)} <span>${esc(p.title)}</span>`)}<details class="pillar-menu" data-disclosure="pillar-menu:${esc(p.id)}"><summary aria-label="${attrText("layout.managePillar",esc(p.title))}">⋯</summary><div class="identity-menu-panel">${p.description?`<p>${esc(p.description)}</p>`:""}${button(tr("board.add"),'new-goal',`data-pillar="${esc(p.id)}"`)}${button(tr("identity_views.modifier_le_pilier"),'edit-pillar',`data-id="${esc(p.id)}"`)}${archive("pillars",p)}</div></details></div>`).join("")}</div>`:""}
+    ${habits.length?`<section class="identity-board-section"><h3>${tr("identity_views.mes_habitudes_aidantes")}</h3><div class="identity-habits">${habits.map(h=>button(`${symbolMark(s,"icon") || symbolMark(h,"emoji","🌱")} ${esc(h.title)}`,'edit-habit',`data-id="${esc(h.id)}"`)).join("")}</div></section>`:""}
+    ${goalRows?`<section class="identity-board-section"><h3>${tr("layout.goals")}</h3>${goalRows}</section>`:""}
+    ${!filtered&&direct.length?`<details class="identity-board-section"><summary>${tr("identity_views.actions_a_organiser")}</summary>${direct.map(a=>actionCard(state,a,true)).join("")}</details>`:""}`;
+
 }
 export function identityForm(stone=null) {
   return modal(stone?tr("identity_views.modifier_mon_identite"):tr("identity_views.creer_mon_identite"),`<form id="stone-form"><input type="hidden" name="id" value="${esc(stone?.id||'')}"><label>${tr("identity_views.qui_ai_je_envie_de_devenir")}<input name="title" required maxlength="120" placeholder="${attrText("identity_views.je_suis_une_super_maman")}" value="${esc(stone?.title||'')}"></label>${symbolPicker(stone,"icon","🎯")}<label>${tr("identity_views.qu_est_ce_que_cette_identite_signifie_pour_moi")}<textarea name="description" rows="3" maxlength="600" placeholder="${attrText("identity_views.je_suis_presente_et_je_partage_des_moments_de_qualite_a")}">${esc(stone?.description||stone?.success||'')}</textarea></label><p class="form-hint">${tr("identity_views.ce_texte_apparait_avec_ton_identite_comme_un_rappel_per")}</p>${stone?.anchor?`<label>${tr("identity_views.mon_repere_personnel")}<textarea name="anchor">${esc(stone.anchor)}</textarea></label>`:''}</form>`,`<button class="button button-primary wide" form="stone-form">${stone?tr("identity_views.enregistrer_mon_identite"):tr("identity_views.creer_mon_identite")}</button>`);

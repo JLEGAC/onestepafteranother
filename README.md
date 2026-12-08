@@ -19,7 +19,7 @@ Tu as des envies, des projets ou des habitudes que tu aimerais faire avancer, ma
 
 > Par exemple : « Je prends soin de mon énergie » → « Bouger régulièrement » → « Marcher 10 minutes mercredi après le déjeuner ».
 
-Tu peux commencer simplement, modifier ton parcours et y revenir quand tu le souhaites. Une visite guidée et un lexique sont disponibles dans **Profil → Aide et découverte**.
+Tu peux commencer simplement, modifier ton parcours et y revenir quand tu le souhaites. Une visite guidée et un lexique sont disponibles dans **Paramètres → Aide et découverte**.
 
 ## Un espace qui t'appartient
 
@@ -72,7 +72,7 @@ npm run test:browser
 - [Modifier les exemples de visite](src/locales/fr/README.md)
 - [Ajouter une langue avec des fichiers JSON](src/locales/README.md)
 
-Le mode local permet de développer sans configurer de service cloud. Ne place jamais de clé secrète ou de jeton d'accès dans `src/cloud/config.js` ou dans le dépôt. Le choix de langue dans **Profil → Langue** est propre à l'appareil.
+Le mode local permet de développer sans configurer de service cloud. Ne place jamais de clé secrète ou de jeton d'accès dans `src/cloud/config.js` ou dans le dépôt. Le choix de langue dans **Paramètres → Langue** est propre à l'appareil.
 
 ## Publication
 
@@ -84,6 +84,6 @@ Un push sur `main` ou un lancement manuel démarre trois jobs indépendants : co
 
 ## Interface
 
-Depuis **Accueil**, « Noter un petit pas » permet de garder ou planifier une action avant de lui attribuer une identité. **Plus** regroupe la réserve, les outils, la recherche et les archives. Sous **Profil → Ambiance**, Sous-bois nocturne et Encre douce sont sombres ; Papier doux et Horizon bleu suivent le réglage clair ou sombre.
+Depuis **Accueil**, « Noter un petit pas » permet de garder ou planifier une action avant de lui attribuer une identité. **Plus** regroupe la réserve, les outils, la recherche et les archives. Sous **Paramètres → Ambiance**, Sous-bois nocturne et Encre douce sont sombres ; Papier doux et Horizon bleu suivent le réglage clair ou sombre.
 
 Voir [le protocole de validation produit et mobile](docs/VALIDATION_PRODUIT.md).
