@@ -75,6 +75,13 @@ export function achievementCards(state) {
   });
 }
 
+export function nextAchievement(state, family) {
+  if (!family) return null;
+  return achievementCards(state)
+    .filter(badge => badge.family === family && !badge.secret && !badge.unlocked && !badge.eligible)
+    .sort((a, b) => a.target - b.target)[0] ?? null;
+}
+
 export function collectAchievements(state, { historical = false, now = new Date() } = {}) {
   const earned = (state.achievements ??= normalizeAchievements()).earned;
   const gained = achievementCards(state).filter(b => b.eligible && !b.unlocked);

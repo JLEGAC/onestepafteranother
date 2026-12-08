@@ -1,4 +1,5 @@
-import { collectAchievements, recordAchievementEvent } from "../rewards/achievements.js";
+import { createRewardFeedback } from "./reward-feedback.js";
+import { collectAchievements, nextAchievement, recordAchievementEvent } from "../rewards/achievements.js";
 import { createRewardAccess } from "../rewards/rewards.js";
 import { createRewardHost } from "../rewards/reward-host.js";
 import { applyAppearance, themeAvailable } from "../appearance.js";
@@ -30,22 +31,53 @@ export function createRewardsController(context) {
     }
   }
 
-  let achievementTimer;
+  const feedback = createRewardFeedback({
+    getPreferences: () => context.state.preferences,
+    openRewards: badgeId => {
+      context.navigate("rewards");
+      const badges = (badgeId && document.getElementById("reward-card-" + badgeId)) || document.querySelector("#reward-badges");
+      badges?.focus({preventScroll:true});
+      badges?.scrollIntoView({block:"start",behavior:"instant"});
+    },
+    previewTheme: previewUnlockedTheme,
+    playChime: context.playChime,
+    modalRoot
+  });
+  let lastXP = context.state.xp.total;
+  let seenLegacy = new Set();
+  let generation = 0;
 
-  let achievementMessages = [];
+  // Imports and resets replace progress; they are not newly earned points or badges.
+  function resetRewardFeedback() {
+    generation++;
+    lastXP = context.state.xp.total;
+    seenLegacy = previousBadges();
+    feedback.clear();
+  }
 
-  async function persist() {
+  async function persist({ milestoneFamily } = {}) {
+    const currentGeneration = generation;
     const gained = collectAchievements(context.state);
+    for (const badge of badgesFor(context.state)) {
+      if (badge.unlocked && !seenLegacy.has(badge.id)) {
+        seenLegacy.add(badge.id);
+        gained.push(badge);
+      }
+    }
+    const points = context.state.xp.total - lastXP;
+    const beforeLevel = levelFor(lastXP).level;
+    const currentLevel = levelFor(context.state.xp.total).level;
+    const unlockedThemes = themeRewards.filter(theme => theme.level > beforeLevel && theme.level <= currentLevel && theme.id !== context.state.preferences.theme);
+    const next = points > 0 ? nextAchievement(context.state, milestoneFamily) : null;
+    lastXP = context.state.xp.total;
     await saveState(context.state);
-    if (gained.length && context.state.preferences.achievementNotices !== false) {
-      achievementMessages.push(...gained);
-      clearTimeout(achievementTimer);
-      achievementTimer = setTimeout(() => {
-        const gained = achievementMessages.splice(0);
-        const note = document.querySelector("#achievement-notice");
-        note.textContent = gained.length === 1 ? tr("rewards.unlocked", gained[0].title) : tr("rewards.many", gained.length);
-        achievementTimer = setTimeout(() => { note.textContent = ""; }, 4200);
-      }, 250);
+    if (currentGeneration === generation && !rewardAccess.active()) {
+      // Let the action finish closing or replacing its dialog before choosing where to show the feedback.
+      requestAnimationFrame(() => {
+        if (currentGeneration !== generation || rewardAccess.active()) return;
+        feedback.showXP(points, next);
+        feedback.announce(gained, unlockedThemes);
+      });
     }
   }
 
@@ -56,6 +88,22 @@ export function createRewardsController(context) {
   function trackTheme(theme) {
     recordAchievementEvent(context.state, "ambiances", theme);
     recordAchievementEvent(context.state, "personnalisation");
+  }
+
+  function previewUnlockedTheme(theme) {
+    if (rewardAccess.active() || !themeAvailable(theme, context.state) || theme.id === context.state.preferences.theme) return;
+    showModal(modal(theme.name, `<div class="reward-theme-sample"><b>${tr("rewards.preview")}</b><p>${tr("rewards.themeNote")}</p></div>`,
+      `<button type="button" class="button button-primary wide" data-keep-unlocked-theme>${tr("rewards.keepTheme")}</button>`, tr("rewards.later")));
+    rewardThemePreview = theme.id;
+    drawAppearance();
+    modalRoot.querySelector("[data-keep-unlocked-theme]")?.addEventListener("click", async () => {
+      if (rewardAccess.active() || !themeAvailable(theme, context.state)) return;
+      context.state.preferences.theme = theme.id;
+      trackTheme(theme.id);
+      closeModal();
+      await persist();
+      render();
+    }, {once:true});
   }
 
   function previousBadges() { return new Set(badgesFor(context.state).filter(item => item.unlocked).map(item => item.id)); }
@@ -117,5 +165,5 @@ export function createRewardsController(context) {
     }));
   }
 
-  return { rewardAccess, bindRewardInteractions, drawAppearance, clearRewardModal, persist, trackAchievement, revokeRewardPreview, previousBadges, newBadgeMessage };
+  return { resetRewardFeedback, clearRewardNotice:feedback.clearNotice, rewardAccess, bindRewardInteractions, drawAppearance, clearRewardModal, persist, trackAchievement, revokeRewardPreview, previousBadges, newBadgeMessage };
 }

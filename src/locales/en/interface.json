@@ -1409,5 +1409,14 @@
   "rewards.family.secrets": "Secret achievements",
   "rewards.family.existing": "Existing badges",
   "rewards.notices": "New achievement announcements",
-  "rewards.secretProgress": "{1} / {2} discovered"
+  "rewards.secretProgress": "{1} / {2} discovered",
+  "rewards.announcement": "Achievement unlocked",
+  "rewards.openBadges": "See my achievements",
+  "rewards.earnedXP": "+{1} XP",
+  "rewards.nextMilestone": "{1}: {2}/{3}",
+  "rewards.themeUnlocked": "Theme unlocked: {1}",
+  "rewards.themesUnlocked": "New themes unlocked",
+  "rewards.tryTheme": "Try {1}",
+  "rewards.later": "Later",
+  "rewards.keepTheme": "Keep this theme"
 }

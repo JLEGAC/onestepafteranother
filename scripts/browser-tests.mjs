@@ -81,6 +81,20 @@ try {
  await page.locator('#vision-form input').fill('Avancer sereinement');
  await page.locator('button[form="vision-form"]').click();
  await page.waitForFunction(()=>!document.querySelector('#vision-form'));
+ const achievementNotice=page.locator('#achievement-notice');
+ await achievementNotice.getByText('Ma boussole',{exact:false}).waitFor();
+ await page.locator('.xp-earned').waitFor();
+ assert.equal(await page.locator('.xp-earned').textContent(),'+10 XP');
+ assert.equal(await page.locator('.confetti-layer i').count(),10);
+ await achievementNotice.getByRole('button',{name:'Voir mes réussites'}).click();
+ await page.waitForURL(/#rewards$/);
+ assert.equal(await achievementNotice.isVisible(),false);
+ await page.goto(url);await ready(page);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('[data-energy]').first().click();
+ await page.locator('.xp-earned').waitFor();
+ assert.equal(await page.locator('.confetti-layer').count(),0);
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await page.goto(url);await ready(page);
  assert.match(await page.locator('#app').innerText(),/Avancer sereinement/);
@@ -133,6 +147,8 @@ try {
  await page.locator('button[form="schedule-action-form"]').click();
  const previous=page.locator('.action-card').filter({has:page.getByRole('heading',{name:'Rassembler la corbeille',exact:true})});
  await previous.locator('[data-action="complete-action"]').click();
+ await page.getByText('Petits pas II : 1/10',{exact:true}).waitFor();
+ assert.equal(await page.locator('.xp-earned progress').evaluate(p=>p.value),1);
  await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('.action-card')];return cards.find(c=>c.querySelector('h3')?.textContent==='Classer les factures')?.querySelector('[data-action="complete-action"]')?.disabled===false;});
  await dependent.locator('[data-action="complete-action"]').click();
  await page.locator('[data-action="edit-step"]').click();
@@ -373,6 +389,67 @@ try {
  await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/pwa-mobile.png',fullPage:true});
  assert.deepEqual(errors,[]);
  mark('✓ réouverture hors connexion après mise à jour ; aucune erreur JavaScript');
+ mark('Vérification de l’aperçu d’une ambiance fraîchement débloquée');
+ const themeContext=await browser.newContext({locale:'fr-FR',viewport:{width:390,height:844}});
+ try {
+  const themePage=await themeContext.newPage();
+  themePage.on('pageerror',e=>errors.push(e.message));
+  await themePage.goto(url+'#vision');await ready(themePage);
+  function workspaceXP(page, total) {
+   return page.evaluate(total=>new Promise((resolve,reject)=>{
+    const request=indexedDB.open('un-pas-apres-lautre',4);
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+     const db=request.result;
+     const tx=db.transaction('workspace',total===null?'readonly':'readwrite');
+     const store=tx.objectStore('workspace');
+     const read=store.get('workspace');
+     let theme;
+     read.onsuccess=()=>{
+      const record=read.result;
+      if(!record){reject(Error('Workspace not saved'));return;}
+      theme=record.state.preferences.theme;
+      if(total!==null){record.state.xp.total=total;store.put(record);}
+     };
+     tx.oncomplete=()=>{db.close();resolve(theme);};
+     tx.onerror=()=>{db.close();reject(tx.error);};
+    };
+   }),total);
+  }
+  await themePage.waitForFunction(()=>new Promise(resolve=>{
+   const request=indexedDB.open('un-pas-apres-lautre',4);
+   request.onerror=()=>resolve(false);
+   request.onsuccess=()=>{
+    const db=request.result;const read=db.transaction('workspace').objectStore('workspace').get('workspace');
+    read.onsuccess=()=>{db.close();resolve(Boolean(read.result));};
+    read.onerror=()=>{db.close();resolve(false);};
+   };
+  }));
+  await workspaceXP(themePage,195);
+  await themePage.reload();await ready(themePage);
+  assert.equal(await themePage.getByRole('button',{name:'Essayer Aurore',exact:true}).count(),0);
+  await themePage.locator('[data-action="edit-vision"]').first().click();
+  await themePage.locator('#vision-form input').fill('Nouveau cap');
+  await themePage.locator('button[form="vision-form"]').click();
+  await themePage.getByRole('button',{name:'Essayer Aurore',exact:true}).click();
+  await themePage.waitForFunction(()=>document.documentElement.dataset.theme==='dawn');
+  assert.equal(await workspaceXP(themePage,null),'forest');
+  await themePage.getByRole('button',{name:'Garder cette ambiance',exact:true}).click();
+  await themePage.waitForFunction(()=>!document.querySelector('[data-keep-unlocked-theme]'));
+  await themePage.waitForFunction(()=>new Promise(resolve=>{
+   const request=indexedDB.open('un-pas-apres-lautre',4);
+   request.onerror=()=>resolve(false);
+   request.onsuccess=()=>{
+    const db=request.result;const read=db.transaction('workspace').objectStore('workspace').get('workspace');
+    read.onsuccess=()=>{db.close();resolve(read.result?.state?.preferences?.theme==='dawn');};
+    read.onerror=()=>{db.close();resolve(false);};
+   };
+  }));
+  await themePage.reload();await ready(themePage);
+  await themePage.waitForFunction(()=>document.documentElement.dataset.theme==='dawn');
+  assert.deepEqual(errors,[]);
+  mark('✓ Aurore essayée sans écriture, puis conservée sur confirmation');
+ } finally {await themeContext.close();}
  // Independently test closing ALL clients after deferring an update. Both
  // browser outcomes are valid: automatic activation, or a still-waiting worker.
  await context.setOffline(false);

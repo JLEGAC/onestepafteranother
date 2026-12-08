@@ -42,7 +42,7 @@ const sheet = modalController(modalRoot,closeModal);
 const toastRoot = document.querySelector("#toast-root");
 
 const context = {
-  app, celebrate, closeModal, disclosures, escapeHTML, flushAll, formError, installApp, modalRoot, navigate, render, showModal, showUpdateStatus, toast, track,
+  app, celebrate, closeModal, disclosures, escapeHTML, flushAll, formError, installApp, modalRoot, navigate, playChime, render, showModal, showUpdateStatus, toast, track,
   get state() { return state; }, set state(value) { state = value; },
   get page() { return page; },
   get updates() { return updates; },
@@ -130,22 +130,7 @@ function toast(message, emoji = "✨") {
   window.setTimeout(() => { toastRoot.innerHTML = ""; }, 3200);
 }
 
-function celebrate(message) {
-  toast(message, "🎉");
-  if (state.preferences.reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const layer = document.createElement("div");
-  layer.className = "confetti-layer";
-  for (let i = 0; i < 34; i++) {
-    const bit = document.createElement("i");
-    bit.style.left = `${Math.random() * 100}%`;
-    bit.style.animationDelay = `${Math.random() * 450}ms`;
-    bit.style.setProperty("--spin", `${Math.random() * 500 - 250}deg`);
-    layer.append(bit);
-  }
-  document.body.append(layer);
-  setTimeout(() => layer.remove(), 1900);
-  if (state.preferences.sound) playChime();
-}
+function celebrate(message) { toast(message, "🎉"); }
 
 function playChime() {
   try {
@@ -213,14 +198,11 @@ window.addEventListener('storage', event => {
   veil.innerHTML = `<section><h2>${tr("app.le_compte_a_change_dans_une_autre_fenetre")}</h2><p>${tr("app.recharge_cette_fenetre_pour_continuer_avec_le_bon_compt")}</p><button class="button" data-copy>${tr("app.exporter")}</button><button class="button" data-reload>${tr("app.recharger")}</button></section>`;
   veil.querySelector('[data-copy]').onclick=exportData; veil.querySelector('[data-reload]').onclick=()=>location.reload(); document.body.append(veil);
 });
-const achievementNotice = document.createElement("div");
-achievementNotice.id = "achievement-notice";
-achievementNotice.setAttribute("role", "status");
-document.body.append(achievementNotice);
 if (dropboxConnected()) recordAchievementEvent(state, "dropbox");
 if (avatarFor(state) !== "👤" || state.preferences.theme !== "forest") recordAchievementEvent(state, "personnalisation");
 if (state.xp.events.some(event => event?.reason === "breathing")) recordAchievementEvent(state, "outil");
 collectAchievements(state, {historical:true});
+context.resetRewardFeedback();
 recordOpening(state);
 recordAchievementEvent(state, "ambiances", state.preferences.theme);
 recordAchievementEvent(state, "espaces", page.startsWith("identity/") ? "cible" : page);
@@ -230,7 +212,7 @@ guide=discovery({onAchievement:trackAchievement,navigate,getState:()=>state,page
 updates=initUpdates({hasDraft,flush:flushAll,enabled:()=>state.preferences.autoUpdates !== false,onStatus:()=>showUpdateStatus()});
 render();
 
-dropboxUI=await initDropboxUI({onConnected:()=>trackAchievement("dropbox"),flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{collectAchievements(next,{historical:true});await saveState(next);state=next;closeModal();render();}});
+dropboxUI=await initDropboxUI({onConnected:()=>trackAchievement("dropbox"),flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{collectAchievements(next,{historical:true});await saveState(next);state=next;context.resetRewardFeedback();closeModal();render();}});
 
 // Les relancements et raccourcis réutilisent la fenêtre sans perdre les saisies.
 if ("launchQueue" in window) {

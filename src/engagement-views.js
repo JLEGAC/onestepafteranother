@@ -148,11 +148,11 @@ export function renderRewardsPage(state, preview = false) {
   const card = badge => {
     if (badge.secret) {
       const status = badge.unlocked ? "earned" : "pending";
-      return `<article data-badge-status="${status}" class="badge-card secret-badge ${badge.unlocked ? "unlocked" : "locked"}"><span aria-hidden="true">${esc(badge.icon)}</span><b>${esc(badge.title)}</b><span class="secret-badge-state"><span aria-hidden="true">${badge.unlocked ? "✓" : "🔒"}</span><span class="visually-hidden">${tr("rewards."+status)}</span></span></article>`;
+      return `<article id="reward-card-${esc(badge.id)}" tabindex="-1" data-badge-status="${status}" class="badge-card secret-badge ${badge.unlocked ? "unlocked" : "locked"}"><span aria-hidden="true">${esc(badge.icon)}</span><b>${esc(badge.title)}</b><span class="secret-badge-state"><span aria-hidden="true">${badge.unlocked ? "✓" : "🔒"}</span><span class="visually-hidden">${tr("rewards."+status)}</span></span></article>`;
     }
     const date = badge.date ? new Intl.DateTimeFormat(formatLocale, { dateStyle:"medium" }).format(new Date(badge.date))
       : badge.date === null ? tr("rewards.historical") : "";
-    return `<article data-badge-tier="${badge.tier || 0}" data-badge-status="${badge.unlocked ? "earned" : "pending"}" class="badge-card ${badge.unlocked ? "unlocked" : preview ? "reward-badge-preview" : "locked"}"><span aria-hidden="true">${badge.unlocked || preview ? esc(badge.icon) : "🔒"}</span><b>${esc(badge.title)}</b><small>${esc(badge.description)}</small>${date ? `<small>${esc(date)}</small>` : ""}${!badge.unlocked && !badge.secret && badge.target > 1 ? `<small>${badge.progress} / ${badge.target}</small>` : ""}</article>`;
+    return `<article id="reward-card-${esc(badge.id)}" tabindex="-1" data-badge-tier="${badge.tier || 0}" data-badge-status="${badge.unlocked ? "earned" : "pending"}" class="badge-card ${badge.unlocked ? "unlocked" : preview ? "reward-badge-preview" : "locked"}"><span aria-hidden="true">${badge.unlocked || preview ? esc(badge.icon) : "🔒"}</span><b>${esc(badge.title)}</b><small>${esc(badge.description)}</small>${date ? `<small>${esc(date)}</small>` : ""}${!badge.unlocked && !badge.secret && badge.target > 1 ? `<small>${badge.progress} / ${badge.target}</small>` : ""}</article>`;
   };
   const level = levelFor(state.xp.total);
   const experiences = listRewards().map(reward => {

@@ -10,6 +10,7 @@
 | `engagement.js` | Habitudes, défis, capsules, outils et livre de victoires. |
 | `backup.js` | Export, import, fusion, restauration par fichier et réinitialisation. |
 | `rewards.js` | Réussites, annonces, sélection d’ambiance et aperçu testeur. |
+| `reward-feedback.js` | Présente les points gagnés et les annonces de réussites. |
 
 Les contrôleurs lisent l’espace actif via `context.state` : une restauration peut remplacer cet objet pendant que l’application reste ouverte. Les règles de domaine et les vues restent dans leurs modules existants. Les seuils de récompense se règlent toujours dans [recompenses.json](../data/recompenses.json).
 

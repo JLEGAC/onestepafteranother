@@ -44,13 +44,13 @@ export function createBackupController(context) {
     pendingImport=null;
     try{checkRestore(next);await flushAll();await backupRecord(scope(),before);if(dropboxMode()){if(!dropboxConnected())throw Error(tr("app.reconnecte_dropbox_pour_creer_la_copie_de_securite"));await safetyCopy(before);}
       if(JSON.stringify(before)!==JSON.stringify(context.state))throw Error(tr("app.les_donnees_ont_change_recommence_l_import"));
-      collectAchievements(next,{historical:true});await saveState(next);context.state=next;closeModal();navigate("home",true);toast(tr("app.sauvegarde_importee"),"⬆");
+      collectAchievements(next,{historical:true});await saveState(next);context.state=next;context.resetRewardFeedback();closeModal();navigate("home",true);toast(tr("app.sauvegarde_importee"),"⬆");
     }catch(e){alert(e.message);}
   }
 
   function resetData() {
     if (!confirm(tr("app.cette_action_effacera_les_donnees_de_cet_espace_et_sync"))) return;
-    context.state = createInitialState(); context.persist().then(() => { render(); closeModal(); navigate("home", true); });
+    context.state = createInitialState(); context.resetRewardFeedback(); context.persist().then(() => { render(); closeModal(); navigate("home", true); });
   }
 
   return { exportData, importData, confirmImport, resetData };

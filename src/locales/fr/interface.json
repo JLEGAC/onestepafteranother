@@ -1409,5 +1409,14 @@
   "rewards.family.secrets": "Réussites secrètes",
   "rewards.family.existing": "Badges existants",
   "rewards.notices": "Annonces de nouvelles réussites",
-  "rewards.secretProgress": "{1} / {2} découvertes"
+  "rewards.secretProgress": "{1} / {2} découvertes",
+  "rewards.announcement": "Réussite débloquée",
+  "rewards.openBadges": "Voir mes réussites",
+  "rewards.earnedXP": "+{1} XP",
+  "rewards.nextMilestone": "{1} : {2}/{3}",
+  "rewards.themeUnlocked": "Ambiance débloquée : {1}",
+  "rewards.themesUnlocked": "Nouvelles ambiances débloquées",
+  "rewards.tryTheme": "Essayer {1}",
+  "rewards.later": "Plus tard",
+  "rewards.keepTheme": "Garder cette ambiance"
 }

@@ -69,6 +69,7 @@ export function createInteractionsController(context) {
     }));
     document.querySelectorAll("[data-setting]").forEach(input => input.addEventListener("change", async () => {
       context.state.preferences[input.dataset.setting] = input.checked;
+      if (input.dataset.setting === "achievementNotices" && !input.checked) context.clearRewardNotice();
       await context.persist(); input.defaultChecked=input.checked;
       if (input.dataset.setting === "darkMode") { render(); return; }
       toast(input.checked ? tr("app.preference_activee") : tr("app.preference_desactivee"));

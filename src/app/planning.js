@@ -1,6 +1,6 @@
 import { tr } from "../i18n.js";
 import { blockers, editError, scheduleIssue } from "../identity.js";
-import { addXP, levelFor, milestoneFor, pointsForAction, themeRewards } from "../gamification.js";
+import { addXP, levelFor, milestoneFor, pointsForAction } from "../gamification.js";
 import { getCurrentWeek, newId, todayISO } from "../data.js";
 import { modal, scheduleActionForm } from "../views.js";
 import { canPlaceInTimeSlot } from "../planning.js";
@@ -88,9 +88,8 @@ export function createPlanningController(context) {
     const points = pointsForAction(action); addXP(context.state, points, "action", id);
     const currentLevel = levelFor(context.state.xp.total).level;
     const badge = context.newBadgeMessage(before);
-    const newThemes = themeRewards.filter(theme => theme.level > previousLevel && theme.level <= currentLevel).map(theme => `${tr("app.ambiance_1_debloquee", theme.name)}`).join(" · ");
-    const message = [currentLevel > previousLevel ? `${tr("app.niveau_1_atteint", currentLevel)}` : "", newThemes, milestoneFor(context.state, action), `${tr("app.1_xp", points)}`, badge].filter(Boolean).join(" · ");
-    await context.persist(); render(); celebrate(message);
+    const message = [currentLevel > previousLevel ? `${tr("app.niveau_1_atteint", currentLevel)}` : "", milestoneFor(context.state, action), `${tr("app.1_xp", points)}`, badge].filter(Boolean).join(" · ");
+    await context.persist({milestoneFamily:"actions"}); render(); celebrate(message);
   }
 
   async function saveWeeklyObjective(event) {
