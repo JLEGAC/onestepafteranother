@@ -9,7 +9,11 @@ export function normalizeAchievements(input) {
     if (Array.isArray(input?.events?.[key])) events[key] = [...new Set(input.events[key].filter(v => typeof v === "string" && v.length <= 100))].slice(0, 1000);
   }
   const earned = (Array.isArray(input?.earned) ? input.earned : []).filter(v => typeof v?.id === "string" && /^[a-z0-9-]{1,80}$/.test(v.id) && (v.at === null || timestamp(v.at))).slice(0, 2000);
-  return { events, earned: [...new Map(earned.map(v => [v.id, {id:v.id, at:v.at}])).values()], lastOpen: timestamp(input?.lastOpen) ? input.lastOpen : null };
+  const created={};
+  for(const key of ["identites","habitudes","caps-prepares"]){
+    created[key]=[...new Set((Array.isArray(input?.created?.[key])?input.created[key]:[]).filter(v=>typeof v==="string"&&v.length<=160))].slice(0,20000);
+  }
+  return { events, created, earned: [...new Map(earned.map(v => [v.id, {id:v.id, at:v.at}])).values()], lastOpen: timestamp(input?.lastOpen) ? input.lastOpen : null };
 }
 
 export function recordAchievementEvent(state, type, value = "yes") {
@@ -39,19 +43,24 @@ export function recordOpening(state, now = new Date()) {
   data.lastOpen = now.toISOString();
 }
 
+function preparedCaps(state) {
+  const planned = new Set(state.actions.map(action=>action.weekId).filter(Boolean));
+  return state.weeks.filter(week=>week.objective?.trim() || week.retro || planned.has(week.id));
+}
+
 function counts(state) {
   const xpRefs = reason => (state.xp.events || []).filter(e => e?.reason === reason).map(e => e.key);
   const cumulative = (reason, ids) => new Set([...xpRefs(reason), ...ids.map(id => reason + ":" + id)]).size;
   return {
     niveau: Math.floor(state.xp.total / 100) + 1,
-    identites: state.stones.length,
-    habitudes: state.habits.length,
+    identites: new Set([...(state.achievements?.created?.identites || []), ...state.stones.map(x=>x.id)]).size,
+    habitudes: new Set([...(state.achievements?.created?.habitudes || []), ...state.habits.map(x=>x.id)]).size,
     actions: cumulative("action", state.actions.filter(a => a.status === "done").map(a => a.id)),
     validations: Object.values(state.habitLogs).reduce((n, d) => n + Object.values(d || {}).filter(Boolean).length, 0),
     caps: cumulative("retro", state.weeks.filter(w => w.retro).map(w => w.id)),
     victoires: Math.max(xpRefs("victory").length + xpRefs("retro victory").length, Object.values(state.daily).reduce((n, d) => n + (d?.wins?.length || 0), 0)),
     vision: Number(Boolean(state.profile.vision?.trim() || xpRefs("vision").length)),
-    "cap-prepare": Number(state.weeks.some(w => w.objective?.trim() || w.retro) || state.actions.some(a => a.weekId)),
+    "caps-prepares": new Set([...(state.achievements?.created?.["caps-prepares"] || []), ...preparedCaps(state).map(week=>week.id)]).size,
     planification: Number(state.actions.some(a => a.weekId && a.plannedDate))
   };
 }
@@ -83,7 +92,14 @@ export function nextAchievement(state, family) {
 }
 
 export function collectAchievements(state, { historical = false, now = new Date() } = {}) {
-  const earned = (state.achievements ??= normalizeAchievements()).earned;
+  const achievements = state.achievements ??= normalizeAchievements();
+  const created = achievements.created ??= {identites:[],habitudes:[],"caps-prepares":[]};
+  for (const [family,items] of [["identites",state.stones],["habitudes",state.habits],["caps-prepares",preparedCaps(state)]]) {
+    const ids=new Set(created[family]);
+    for(const item of items) if(typeof item.id==="string") ids.add(item.id);
+    created[family]=[...ids];
+  }
+  const {earned}=achievements;
   const gained = achievementCards(state).filter(b => b.eligible && !b.unlocked);
   for (const badge of gained) earned.push({ id:badge.id, at:historical ? null : now.toISOString() });
   return gained;

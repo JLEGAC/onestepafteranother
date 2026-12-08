@@ -1,4 +1,5 @@
 import config from "./data/recompenses.json" with { type: "json" };
+import {rewardAvailability} from "./rewards/availability.js";
 import {tr} from "./i18n.js";
 
 export const themeRewards = [
@@ -9,12 +10,12 @@ export const themeRewards = [
   {id:"quiet-paper",name:tr("audit.paper")},
   {id:"blue-horizon",name:tr("audit.indigo")},
   {id:"soft-ink",name:tr("audit.ink"),dark:true}
-].map(theme => ({ ...theme, level: config.ambiances[theme.id] }));
+].map(theme => ({ ...theme, ...(theme.id==="forest"?{level:1,enabled:true}:rewardAvailability(config.ambiances[theme.id])) }));
 
-export const themeAvailable = (theme, state) => theme.id === "forest" || state.preferences.theme === theme.id || theme.level <= Math.floor(state.xp.total / 100) + 1;
+export const themeAvailable = (theme, state) => theme.enabled && (theme.id === "forest" || state.preferences.theme === theme.id || theme.level <= Math.floor(state.xp.total / 100) + 1);
 
 export function applyAppearance(preferences, { persist = true } = {}) {
-  const theme=themeRewards.find(t=>t.id===preferences.theme)||themeRewards[0];
+  const theme=themeRewards.find(t=>t.id===preferences.theme&&t.enabled)||themeRewards[0];
   const appearance=theme.dark || preferences.darkMode ? "dark" : "light";
   const root=document.documentElement;
   root.dataset.theme=theme.id;

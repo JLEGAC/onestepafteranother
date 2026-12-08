@@ -16,6 +16,7 @@ export function createRewardsController(context) {
   const rewardHost = createRewardHost({ root: modalRoot, modal, show: showModal });
 
   let rewardThemePreview = "";
+  let rewardTab="reward-pauses", statusFilter="all", familyFilter="";
 
   function drawAppearance() {
     if (rewardThemePreview) {
@@ -34,6 +35,8 @@ export function createRewardsController(context) {
   const feedback = createRewardFeedback({
     getPreferences: () => context.state.preferences,
     openRewards: badgeId => {
+      rewardTab="reward-badges";
+      statusFilter="all";familyFilter="";
       context.navigate("rewards");
       const badges = (badgeId && document.getElementById("reward-card-" + badgeId)) || document.querySelector("#reward-badges");
       badges?.focus({preventScroll:true});
@@ -62,12 +65,15 @@ export function createRewardsController(context) {
       if (badge.unlocked && !seenLegacy.has(badge.id)) {
         seenLegacy.add(badge.id);
         gained.push(badge);
+        if (!context.state.achievements.earned.some(item=>item.id===badge.id)) {
+          context.state.achievements.earned.push({id:badge.id,at:new Date().toISOString()});
+        }
       }
     }
     const points = context.state.xp.total - lastXP;
     const beforeLevel = levelFor(lastXP).level;
     const currentLevel = levelFor(context.state.xp.total).level;
-    const unlockedThemes = themeRewards.filter(theme => theme.level > beforeLevel && theme.level <= currentLevel && theme.id !== context.state.preferences.theme);
+    const unlockedThemes = themeRewards.filter(theme => theme.enabled && theme.level > beforeLevel && theme.level <= currentLevel && theme.id !== context.state.preferences.theme);
     const next = points > 0 ? nextAchievement(context.state, milestoneFamily) : null;
     lastXP = context.state.xp.total;
     await saveState(context.state);
@@ -75,8 +81,7 @@ export function createRewardsController(context) {
       // Let the action finish closing or replacing its dialog before choosing where to show the feedback.
       requestAnimationFrame(() => {
         if (currentGeneration !== generation || rewardAccess.active()) return;
-        feedback.showXP(points, next);
-        feedback.announce(gained, unlockedThemes);
+        if (!feedback.announce(gained, unlockedThemes, points, next)) feedback.showXP(points, next);
       });
     }
   }
@@ -132,27 +137,58 @@ export function createRewardsController(context) {
     }));
     app.querySelectorAll("[data-preview-theme]").forEach(button => button.addEventListener("click", () => {
       if (context.page !== "rewards" || !rewardAccess.active()) return;
-      const theme = themeRewards.find(item => item.id === button.dataset.previewTheme);
+      const theme = themeRewards.find(item => item.enabled && item.id === button.dataset.previewTheme);
       if (!theme) return;
       showModal(modal(theme.name, `<div class="reward-theme-sample"><b>${tr("rewards.preview")}</b><p>${tr("rewards.themeNote")}</p></div>`, "", tr("rewards.close")));
       rewardThemePreview = theme.id;
       drawAppearance();
     }));
-    app.querySelectorAll("[data-reward-jump]").forEach(button => button.onclick = () => {
-      const target = document.getElementById(button.dataset.rewardJump);
-      target?.focus({preventScroll:true});
-      target?.scrollIntoView({block:"start"});
-    });
-    const badgeFilter = app.querySelector("[data-badge-filter]");
-    badgeFilter?.addEventListener("change", () => {
-      let count = 0;
-      for (const card of app.querySelectorAll("[data-badge-status]")) {
-        card.hidden = badgeFilter.value !== "all" && badgeFilter.value !== card.dataset.badgeStatus;
-        if (!card.hidden) count++;
+    const tabs=[...app.querySelectorAll("[data-reward-jump]")];
+    function selectTab(id,focus=false){
+      rewardTab=id;
+      for(const button of tabs){
+        const selected=button.dataset.rewardJump===id;
+        button.setAttribute("aria-selected",String(selected));
+        button.tabIndex=selected?0:-1;
+        app.querySelector("#"+button.dataset.rewardJump).hidden=!selected;
+        if(selected&&focus)button.focus();
       }
-      for (const group of app.querySelectorAll("[data-badge-family]")) group.hidden = !group.querySelector("[data-badge-status]:not([hidden])");
-      app.querySelector("[data-badge-empty]").hidden = count !== 0;
+    }
+    tabs.forEach((button,index)=>{
+      button.onclick=()=>selectTab(button.dataset.rewardJump);
+      button.onkeydown=event=>{
+        const offset={ArrowLeft:-1,ArrowRight:1}[event.key];
+        const target=event.key==="Home"?0:event.key==="End"?tabs.length-1:offset?(index+offset+tabs.length)%tabs.length:-1;
+        if(target<0)return;
+        event.preventDefault();
+        selectTab(tabs[target].dataset.rewardJump,true);
+      };
     });
+    if(tabs.length)selectTab(rewardTab);
+    const badgeFilter=app.querySelector("[data-badge-filter]");
+    const familySelect=app.querySelector("[data-badge-family-filter]");
+    function filterBadges(){
+      statusFilter=badgeFilter.value;
+      familyFilter=familySelect.value;
+      let count=0;
+      for(const group of app.querySelectorAll("[data-badge-family]")){
+        const excluded=familyFilter&&group.dataset.badgeFamily!==familyFilter;
+        let visible=0;
+        for(const card of group.querySelectorAll("[data-badge-status]")){
+          card.hidden=Boolean(excluded)||(statusFilter!=="all"&&card.dataset.badgeStatus!==statusFilter);
+          if(!card.hidden)visible++;
+        }
+        group.hidden=!visible;
+        count+=visible;
+      }
+      app.querySelector("[data-badge-empty]").hidden=count!==0;
+    }
+    if(badgeFilter&&familySelect){
+      badgeFilter.value=statusFilter;
+      familySelect.value=[...familySelect.options].some(o=>o.value===familyFilter)?familyFilter:"";
+      badgeFilter.onchange=familySelect.onchange=filterBadges;
+      filterBadges();
+    }
     app.querySelector("[data-theme-select]")?.addEventListener("change",async event=>{
       const theme=themeRewards.find(t=>t.id===event.currentTarget.value);
       if(!theme||!themeAvailable(theme,context.state)||theme.id===context.state.preferences.theme)return;

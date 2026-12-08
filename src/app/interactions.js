@@ -1,11 +1,12 @@
+import { habitPaused } from "../habit-rhythm.js";
 import { recordAchievementEvent } from "../rewards/achievements.js";
 import { quickCapture, resumeForm, previousActions } from "../journey.js";
 import { setPreference, tr } from "../i18n.js";
 import { bindSymbolPicker } from "../ui/symbol-picker.js";
-import { setPillarFilter, goalForm, pillarForm, identityStepForm } from "../identity-views.js";
+import { setPillarFilter, identityPillars, goalForm, pillarForm, identityStepForm } from "../identity-views.js";
 import { editError } from "../identity.js";
 import { addXP } from "../gamification.js";
-import { newId, todayISO } from "../data.js";
+import { getCurrentWeek, newId, todayISO } from "../data.js";
 import { avatarFor, avatarForm, actionForm, blockerForm, customToolForm, decisionForm, modal, retroForm, selectHistoryDate, shiftHistoryDate, stoneForm, visionForm, weeklyObjectiveForm } from "../views.js";
 import { changeHabitMonth, selectHabitDate, selectHabitFilter, habitForm, challengeForm, capsuleForm } from "../engagement-views.js";
 
@@ -123,10 +124,27 @@ export function createInteractionsController(context) {
       e.preventDefault(); const f=new FormData(e.currentTarget), title=f.get('title').trim();
       if(!title)return formError(tr('board.result'));
       const g=context.state.goals.find(x=>x.id===f.get('id'));
-      if(g)g.title=title;else context.state.goals.push({id:newId('goal'),pillarId:f.get('pillar'),title});
+      if(g) g.title=title;
+      else {
+        const pillar=identityPillars(context.state,f.get('stoneId')).find(p=>p.id===f.get('pillar'));
+        if(!pillar)return formError(tr('board.choosePillar'));
+        const id=newId('goal');
+        context.state.goals.push({id,pillarId:pillar.id,title});
+        disclosures.set(id,true);
+        await context.persist();closeModal();render();
+        [...app.querySelectorAll('.board-goal')].find(el=>el.dataset.disclosure===id)?.querySelector('summary')?.focus();
+        return;
+      }
       await context.persist();closeModal();render();
     });
-    modalRoot.querySelector("#step-form")?.addEventListener("submit", context.saveStepForm);
+    const stepForm=modalRoot.querySelector("#step-form");
+    stepForm?.addEventListener("submit", context.saveStepForm);
+    stepForm?.addEventListener("change", event=>{
+      const pillar=stepForm.elements.namedItem("pillarId"), goal=stepForm.elements.namedItem("goalId");
+      if(!pillar||!goal)return;
+      if(event.target===goal && goal.value) pillar.value=goal.selectedOptions[0].dataset.pillar;
+      if(event.target===pillar && goal.value && goal.selectedOptions[0].dataset.pillar!==pillar.value) goal.value="";
+    });
     modalRoot.querySelector("#pillar-form")?.addEventListener("submit", context.savePillarForm);
     modalRoot.querySelector("#vision-form")?.addEventListener("submit", context.saveVisionForm);
     modalRoot.querySelector("#story-form")?.addEventListener("submit", context.saveStoryForm);
@@ -160,12 +178,27 @@ export function createInteractionsController(context) {
       const error=editError(context.state,next);if(error)return formError(error);
       context.state=next;await context.persist();render();showModal(resumeForm(context.state));return;
     }
+    if (action === "dismiss-return") {
+      context.dismissReturn(); render(); app.querySelector('[data-action="quick-action"]')?.focus(); return;
+    }
+    if (action === "pin-today") {
+      const record = context.state.actions.find(a => a.id === data.id);
+      if (!record || record.weekId !== getCurrentWeek(context.state).id || !["weekly","done"].includes(record.status)) return;
+      const daily = context.state.daily[todayISO()] ||= {};
+      if (daily.focusActionId === data.id) delete daily.focusActionId;
+      else if (record.status === "weekly") daily.focusActionId = data.id;
+      await context.persist(); render();
+      (app.querySelector(`[data-action="pin-today"][data-id="${CSS.escape(data.id)}"]`) || app.querySelector('[data-action="new-action"]'))?.focus({preventScroll:true});
+      return;
+    }
     if (action === "avatar") return showModal(avatarForm(context.state));
     if (action === "filter-pillar") {
       const trigger=app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`);
       const value=trigger?.getAttribute("aria-pressed")==="true"?"":data.id;
+      const left=trigger?.closest(".pillar-chips")?.scrollLeft || 0;
       setPillarFilter(data.stone,value);render();
-      app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`)?.focus({preventScroll:true});return;
+      const next=app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`);
+      if(next){next.closest(".pillar-chips").scrollLeft=left;next.focus({preventScroll:true});}return;
     }
     if (action === "close-modal") return closeModal();
     if (action === "new-action") return showModal(actionForm(context.state, null, data.stone || "", data.step || ""));
@@ -180,7 +213,14 @@ export function createInteractionsController(context) {
     if (action === "complete-week-action") return context.completeAction(data.id);
     if (action === "new-stone") return showModal(stoneForm());
     if (action === "edit-stone") return showModal(stoneForm(context.state.stones.find(item => item.id === data.id)));
-    if(action==="new-goal"||action==="edit-goal"){const goal=context.state.goals.find(g=>g.id===data.id),p=context.state.pillars.find(p=>p.id===(goal?.pillarId||data.pillar));if(p)return showModal(goalForm(p,goal));}
+    if(action==="new-goal"||action==="edit-goal"){
+      const goal=context.state.goals.find(g=>g.id===data.id);
+      if(action==="edit-goal"&&!goal)return;
+      const stone=goal ? context.state.pillars.find(p=>p.id===goal.pillarId)?.stoneId : data.stone;
+      const pillars=identityPillars(context.state,stone);
+      if(stone&&(pillars.length||goal)) return showModal(goalForm(stone,pillars,data.pillar,goal));
+      return;
+    }
     if (action === "new-step") return showModal(identityStepForm(context.state, data.stone, null, data.pillar, data.parent, data.goal));
     if (action === "edit-step") return showModal(identityStepForm(context.state, data.stone, context.state.steps.find(item => item.id === data.id)));
     if (action === "new-pillar") return showModal(pillarForm(context.state,data.stone));
@@ -216,7 +256,12 @@ export function createInteractionsController(context) {
     if (action === "reset") return context.resetData();
     if (action === "stone-detail") return context.showStoneDetail(data.id);
     if (action === "new-habit") return showModal(modal(tr("app.ajouter_une_habitude"), habitForm(data.stone ? {linkedStoneId:data.stone} : null, context.state), `<button type="submit" class="button button-primary wide" form="habit-form">${tr("app.ajouter_a_mon_suivi")}</button>`));
-    if (action === "edit-habit") return showModal(modal(tr("app.modifier_mon_habitude"), habitForm(context.state.habits.find(item => item.id === data.id), context.state), `<button type="submit" class="button button-primary wide" form="habit-form">${tr("app.enregistrer")}</button><button type="button" class="button button-outline" data-action="archive-habit" data-id="${data.id}">${tr("app.archiver")}</button>`));
+    if (action === "edit-habit") {
+      const habit=context.state.habits.find(item=>item.id===data.id);
+      if(!habit)return;
+      return showModal(modal(tr("app.modifier_mon_habitude"),habitForm(habit,context.state),`<button type="submit" class="button button-primary wide" form="habit-form">${tr("app.enregistrer")}</button><button type="button" class="button button-outline" data-action="pause-habit" data-id="${escapeHTML(habit.id)}">${tr(habitPaused(habit,todayISO())?"rhythm.resume":"rhythm.pause")}</button><button type="button" class="button button-outline" data-action="archive-habit" data-id="${escapeHTML(habit.id)}">${tr("app.archiver")}</button>`));
+    }
+    if(action==="pause-habit")return context.toggleHabitPause(data.id);
     if (action === "archive-habit") return context.archiveHabit(data.id);
     if (action === "habit-filter") { selectHabitFilter(data.id || ""); render(); }
     if (action === "habit-month") { changeHabitMonth(Number(data.offset) || 0); render(); }

@@ -74,3 +74,20 @@ test("backup rejects non numeric totals and malformed collections before renderi
   const input=snapshot();input.data.actions=[{id:"duplicate"},{id:"duplicate"}];
   assert.throws(()=>validateImport(input));
 });
+
+test("an individual habit pause protects its streak without awarding points on pause days",async()=>{
+  const { habitDaySummary, habitStreak, bestHabitStreak, toggleHabit }=await import("../src/engagement.js");
+  const { createInitialState }=await import("../src/data.js");
+  const state=createInitialState();
+  state.habits.push({id:"read",active:true,createdAtDate:"2026-01-01",pausePeriods:[{start:"2026-01-03",end:"2026-01-06"}]});
+  toggleHabit(state,"read","2026-01-01");
+  toggleHabit(state,"read","2026-01-02");
+  const priorXP=state.xp.total;
+  assert.equal(toggleHabit(state,"read","2026-01-04").changed,false);
+  assert.equal(state.xp.total,priorXP);
+  assert.equal(habitDaySummary(state,"2026-01-04").total,0);
+  assert.equal(habitStreak(state,"read","2026-01-04"),2);
+  toggleHabit(state,"read","2026-01-06");
+  assert.equal(habitStreak(state,"read","2026-01-06"),3);
+  assert.equal(bestHabitStreak(state,"read"),3);
+});

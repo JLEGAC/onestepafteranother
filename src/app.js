@@ -29,6 +29,8 @@ let state = await loadState();
 if (expireChallenges(state)) await saveState(state);
 let page = location.hash.slice(1) || "home";
 let pendingAction = null;
+const sinceLastOpen = Date.now() - Date.parse(state.achievements?.lastOpen);
+let returning = sinceLastOpen >= 3 * 86400000;
 
 let soundCtx = null;
 let installPrompt = window.upaInstallEvent || null;
@@ -45,6 +47,7 @@ const context = {
   app, celebrate, closeModal, disclosures, escapeHTML, flushAll, formError, installApp, modalRoot, navigate, playChime, render, showModal, showUpdateStatus, toast, track,
   get state() { return state; }, set state(value) { state = value; },
   get page() { return page; },
+  dismissReturn() { returning = false; },
   get updates() { return updates; },
   get pendingAction() { return pendingAction; }, set pendingAction(value) { pendingAction = value; },
   get resumeDecisionAfterEssentials() { return resumeDecisionAfterEssentials; }, set resumeDecisionAfterEssentials(value) { resumeDecisionAfterEssentials = value; },
@@ -62,7 +65,7 @@ function render() {
   const oldBoard=app.querySelector(".identity-board");
   const boardX=oldBoard?.scrollLeft || 0;
   const previousIdentity=app.querySelector("[data-identity-select]")?.value;
-  app.innerHTML = appShell(state, page, rewardAccess.active());
+  app.innerHTML = appShell(state, page, rewardAccess.active(), returning);
   if (installPrompt && page === "home" && !window.matchMedia("(display-mode: standalone)").matches) {
     const banner = document.createElement("div");
     banner.className = "install-banner";
@@ -125,9 +128,11 @@ function showModal(html) {
 
 function closeModal() { clearRewardModal(); sheet.close(); pendingAction = null; }
 
+let toastTimer;
 function toast(message, emoji = "✨") {
+  clearTimeout(toastTimer);
   toastRoot.innerHTML = `<div class="toast"><span>${emoji}</span>${message}</div>`;
-  window.setTimeout(() => { toastRoot.innerHTML = ""; }, 3200);
+  toastTimer = window.setTimeout(() => { toastRoot.innerHTML = ""; }, 3200);
 }
 
 function celebrate(message) { toast(message, "🎉"); }

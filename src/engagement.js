@@ -1,3 +1,4 @@
+import { habitPaused, onlyPausedBetween } from "./habit-rhythm.js";
 import { tr } from "./i18n.js";
 import { addXP } from "./gamification.js";
 import { newId, todayISO } from "./data.js";
@@ -20,7 +21,7 @@ function habitsForDate(state, date) {
   return (state.habits || []).filter(habit => {
     const created = habit.createdAtDate || habit.createdAt?.slice(0, 10) || "0000-00-00";
     const archived = habit.archivedAt || "9999-99-99";
-    return created <= date && date <= archived;
+    return created <= date && date <= archived && !habitPaused(habit,date);
   });
 }
 
@@ -39,8 +40,14 @@ function fullDayStreak(state, date) {
 }
 
 export function habitStreak(state, habitId, fromDate = todayISO()) {
-  let count = 0;
-  for (let cursor = fromDate; isHabitDone(state, habitId, cursor); cursor = dateShift(cursor, -1)) count += 1;
+  const habit=state.habits.find(h=>h.id===habitId);
+  let count=0, cursor=fromDate;
+  const logs=Object.keys(state.habitLogs||{}).filter(date=>date<=fromDate&&isHabitDone(state,habitId,date)).sort().reverse();
+  for(const date of logs){
+    if(date!==cursor&&(!habitPaused(habit,cursor)||!onlyPausedBetween(habit,date,cursor))) break;
+    count++;
+    cursor=dateShift(date,-1);
+  }
   return count;
 }
 
@@ -52,8 +59,9 @@ export function bestHabitStreak(state, habitId) {
   let best = 0;
   let count = 0;
   let previous = "";
+  const habit=state.habits.find(h=>h.id===habitId);
   for (const date of dates) {
-    count = previous && dateShift(previous, 1) === date ? count + 1 : 1;
+    count = previous && onlyPausedBetween(habit,previous,date) ? count + 1 : 1;
     best = Math.max(best, count);
     previous = date;
   }
@@ -62,7 +70,7 @@ export function bestHabitStreak(state, habitId) {
 
 export function toggleHabit(state, habitId, date = todayISO()) {
   const habit = state.habits.find(item => item.id === habitId && item.active !== false);
-  if (!habit) return { changed: false, completed: false, rewards: [] };
+  if (!habit || habitPaused(habit,date)) return { changed: false, completed: false, rewards: [] };
   state.habitLogs[date] ||= {};
   const completed = !state.habitLogs[date][habitId];
   if (!completed) {

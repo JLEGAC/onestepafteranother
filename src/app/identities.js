@@ -82,9 +82,10 @@ export function createIdentitiesController(context) {
     const pillar=context.state.pillars.find(p=>p.id===record.pillarId&&p.stoneId===record.stoneId);if(!pillar)return formError(tr("app.choisis_un_pilier"));
     const parent=context.state.steps.find(s=>s.id===record.parentStepId);if(parent)record.pillarId=parent.pillarId;
     const goalId=parent?parent.goalId:fd.get("goalId");
-    if(goalId&&!context.state.goals.some(g=>g.id===goalId&&g.pillarId===record.pillarId))return formError(tr('board.mismatch'));
+    if(!goalId)return formError(tr("board.chooseGoal"));
+    if(!context.state.goals.some(g=>g.id===goalId&&!g.archivedAt&&g.pillarId===record.pillarId))return formError(tr('board.mismatch'));
     record.goalId=goalId||'';
-    disclosures.set(record.goalId||'loose:'+record.pillarId,true);
+    disclosures.set(record.goalId,true);
     const next={...context.state,steps:existing?context.state.steps.map(s=>s.id===id?record:s.parentStepId===id?{...s,pillarId:record.pillarId,goalId:record.goalId}:s):[...context.state.steps,record]};
     const error=editError(context.state,next);if(error)return formError(error);
     context.state=next;disclosures.set(record.pillarId,true);disclosures.set(id,true);if(parent)disclosures.set(parent.id,true);

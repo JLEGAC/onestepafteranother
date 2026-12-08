@@ -1,3 +1,4 @@
+import { habitTarget } from "../habit-rhythm.js";
 import { tr, formatLocale } from "../i18n.js";
 import { symbolFields, symbolMark } from "../ui/symbol-picker.js";
 import { addXP } from "../gamification.js";
@@ -31,9 +32,19 @@ export function createEngagementController(context) {
   async function saveHabitForm(event) {
     event.preventDefault(); const fd = new FormData(event.currentTarget); const id = fd.get("id");
     const existing = context.state.habits.find(item => item.id === id);
-    const record = { id: id || newId("habit"), title: fd.get("title").trim(), description: fd.get("description").trim(), ...symbolFields(fd,"emoji"), linkedStoneId: fd.get("linkedStoneId") || "", active: true, createdAt: existing?.createdAt || new Date().toISOString(), createdAtDate: existing?.createdAtDate || todayISO(), archivedAt: "" };
+    const record = { id: id || newId("habit"), title: fd.get("title").trim(), description: fd.get("description").trim(), ...symbolFields(fd,"emoji"), linkedStoneId: fd.get("linkedStoneId") || "", weeklyTarget: habitTarget({weeklyTarget:Number(fd.get("weeklyTarget"))}), active: true, createdAt: existing?.createdAt || new Date().toISOString(), createdAtDate: existing?.createdAtDate || todayISO(), archivedAt: "" };
     if (existing) Object.assign(existing, record); else context.state.habits.unshift(record);
     await context.persist(); closeModal(); render(); celebrate(existing ? tr("app.habitude_mise_a_jour") : tr("app.nouvelle_habitude_ajoutee_1_xp_ou_2_si_elle_est_liee_a"));
+  }
+
+  async function toggleHabitPause(id) {
+    const habit=context.state.habits.find(h=>h.id===id&&h.active!==false);
+    if(!habit)return;
+    const periods=Array.isArray(habit.pausePeriods) ? habit.pausePeriods : (habit.pausePeriods = []);
+    const open=periods.find(p=>p?.start&&!p.end);
+    if(open)open.end=todayISO();
+    else periods.push({id:newId("pause"),start:todayISO(),end:""});
+    await context.persist();closeModal();render();
   }
 
   async function archiveHabit(id) {
@@ -125,5 +136,5 @@ export function createEngagementController(context) {
     showModal(modal(tr("app.mes_victoires"), wins.length ? `<div class="past-wins">${wins.map(item => { const win = typeof item.win === "string" ? { text: item.win } : (item.win || {}); const linked = win.relatedType === "stone" ? context.state.stones.find(stone => stone.id === win.relatedId) : win.relatedType === "action" ? context.state.actions.find(action => action.id === win.relatedId) : null; const date = new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "long" }).format(new Date(`${item.date}T12:00:00`)); return `<div class="win-item"><span>✦</span><div>${escapeHTML(win.text)}${linked ? `<small>${win.relatedType === "stone" ? symbolMark(linked,"icon","🎯") : "↳"} ${escapeHTML(linked.title)}</small>` : ""}<small>${date}</small></div></div>`; }).join("")}</div>` : `<div class="empty-card slim"><p>${tr("app.ton_livre_d_or_se_remplit_au_fil_de_tes_journees_note_u")}</p></div>`));
   }
 
-  return { handleHabitToggle, handleHabitHistoryToggle, saveHabitForm, archiveHabit, saveChallengeForm, handleChallengeDay, handleStopChallenge, saveCapsuleForm, handleCapsuleWatched, removeCapsule, saveCustomTool, removeTool, showDecisionResult, startBreathing, showPastWins };
+  return { toggleHabitPause, handleHabitToggle, handleHabitHistoryToggle, saveHabitForm, archiveHabit, saveChallengeForm, handleChallengeDay, handleStopChallenge, saveCapsuleForm, handleCapsuleWatched, removeCapsule, saveCustomTool, removeTool, showDecisionResult, startBreathing, showPastWins };
 }

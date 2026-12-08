@@ -13,7 +13,7 @@
   },
   "badges": {
     "niveau-1": {
-      "icone": "🗻",
+      "icone": "⛰️",
       "famille": "niveau",
       "condition": {
         "type": "niveau",
@@ -22,7 +22,7 @@
       "rang": 1
     },
     "niveau-2": {
-      "icone": "🗻",
+      "icone": "🏔️",
       "famille": "niveau",
       "condition": {
         "type": "niveau",
@@ -31,7 +31,7 @@
       "rang": 2
     },
     "niveau-3": {
-      "icone": "🗻",
+      "icone": "🌄",
       "famille": "niveau",
       "condition": {
         "type": "niveau",
@@ -49,7 +49,7 @@
       "rang": 1
     },
     "identites-2": {
-      "icone": "🎯",
+      "icone": "🧩",
       "famille": "identites",
       "condition": {
         "type": "identites",
@@ -58,7 +58,7 @@
       "rang": 2
     },
     "identites-3": {
-      "icone": "🎯",
+      "icone": "🧭",
       "famille": "identites",
       "condition": {
         "type": "identites",
@@ -76,7 +76,7 @@
       "rang": 1
     },
     "habitudes-2": {
-      "icone": "🌱",
+      "icone": "🪴",
       "famille": "habitudes",
       "condition": {
         "type": "habitudes",
@@ -85,7 +85,7 @@
       "rang": 2
     },
     "habitudes-3": {
-      "icone": "🌱",
+      "icone": "🌳",
       "famille": "habitudes",
       "condition": {
         "type": "habitudes",
@@ -130,13 +130,13 @@
       "rang": 4
     },
     "validations-1": {
-      "icone": "🌿",
+      "icone": "💧",
       "famille": "validations",
       "condition": {
         "type": "validations",
         "nombre": 10
       },
-      "rang": 1
+      "rang": 2
     },
     "validations-2": {
       "icone": "🌿",
@@ -145,37 +145,37 @@
         "type": "validations",
         "nombre": 50
       },
-      "rang": 2
+      "rang": 3
     },
     "validations-3": {
-      "icone": "🌿",
+      "icone": "🌳",
       "famille": "validations",
       "condition": {
         "type": "validations",
         "nombre": 100
       },
-      "rang": 3
+      "rang": 4
     },
     "caps-1": {
-      "icone": "🗓️",
+      "icone": "🧭",
       "famille": "caps",
       "condition": {
         "type": "caps",
         "nombre": 4
       },
-      "rang": 1
+      "rang": 2
     },
     "caps-2": {
-      "icone": "🗓️",
+      "icone": "🗺️",
       "famille": "caps",
       "condition": {
         "type": "caps",
         "nombre": 12
       },
-      "rang": 2
+      "rang": 3
     },
     "victoires-1": {
-      "icone": "🏆",
+      "icone": "✨",
       "famille": "victoires",
       "condition": {
         "type": "victoires",
@@ -184,7 +184,7 @@
       "rang": 1
     },
     "victoires-2": {
-      "icone": "🏆",
+      "icone": "🌟",
       "famille": "victoires",
       "condition": {
         "type": "victoires",
@@ -211,11 +211,12 @@
     },
     "cap-prepare": {
       "icone": "🗓️",
-      "famille": "decouverte",
+      "famille": "caps-prepares",
       "condition": {
-        "type": "cap-prepare",
+        "type": "caps-prepares",
         "nombre": 1
-      }
+      },
+      "rang": 1
     },
     "planification": {
       "icone": "📌",
@@ -378,6 +379,24 @@
         "nombre": 7
       },
       "secret": true
+    },
+    "caps-prepares-2": {
+      "icone": "🧭",
+      "famille": "caps-prepares",
+      "condition": {
+        "type": "caps-prepares",
+        "nombre": 3
+      },
+      "rang": 2
+    },
+    "caps-prepares-3": {
+      "icone": "📚",
+      "famille": "caps-prepares",
+      "condition": {
+        "type": "caps-prepares",
+        "nombre": 10
+      },
+      "rang": 3
     }
   }
 }

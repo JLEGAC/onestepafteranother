@@ -88,7 +88,8 @@ export function createPlanningController(context) {
     const points = pointsForAction(action); addXP(context.state, points, "action", id);
     const currentLevel = levelFor(context.state.xp.total).level;
     const badge = context.newBadgeMessage(before);
-    const message = [currentLevel > previousLevel ? `${tr("app.niveau_1_atteint", currentLevel)}` : "", milestoneFor(context.state, action), `${tr("app.1_xp", points)}`, badge].filter(Boolean).join(" · ");
+    const message = [currentLevel > previousLevel ? `${tr("app.niveau_1_atteint", currentLevel)}` : "", context.state.daily[todayISO()]?.focusActionId === id ? tr("rhythm.focusDone", escapeHTML(action.title)) : "",
+      milestoneFor(context.state, action), `${tr("app.1_xp", points)}`, badge].filter(Boolean).join(" · ");
     await context.persist({milestoneFamily:"actions"}); render(); celebrate(message);
   }
 
@@ -167,7 +168,7 @@ export function createPlanningController(context) {
     if (inWeek && plannedDate && existing?.status !== "done") {
       if (!canPlaceInTimeSlot(context.state.actions, { id, effort: fd.get("effort") || "M", plannedDate, slot })) { toast(tr("app.ce_creneau_contient_deja_une_action_de_taille_superieur"), "🧭"); return; }
     }
-    const record = { ...(existing || {}), dependsOnActionId:fd.get("dependsOnActionId") || "", id: existing?.id || newId("action"), title: fd.get("title").trim(), stoneId, stepId, effort: fd.get("effort") || "M", criteria: fd.get("criteria").trim(), slot: inWeek ? slot : "", plannedDate: inWeek ? plannedDate : "", status: inWeek ? "weekly" : (stoneId ? "reserve" : "unassigned"), weekId: inWeek ? week.id : "" };
+    const record = { ...(existing || {}), dependsOnActionId:fd.get("dependsOnActionId") || "", id: existing?.id || newId("action"), title: fd.get("title").trim(), stoneId, stepId, effort: fd.get("effort") || "M", criteria: fd.get("criteria").trim(), cue: String(fd.get("cue") || "").trim().slice(0,120), slot: inWeek ? slot : "", plannedDate: inWeek ? plannedDate : "", status: inWeek ? "weekly" : (stoneId ? "reserve" : "unassigned"), weekId: inWeek ? week.id : "" };
     if(existing?.status === 'done') { record.status='done';record.weekId=existing.weekId;record.plannedDate=existing.plannedDate;record.slot=existing.slot; }
     const preview={...context.state,actions:existing?context.state.actions.map(a=>a.id===record.id?record:a):[...context.state.actions,record]};
     const error=editError(context.state,preview);if(error){formError(error);return;}
@@ -248,6 +249,10 @@ export function createPlanningController(context) {
       else { action.status = "reserve"; action.weekId = ""; action.slot = ""; action.blockerReason = reason; }
     }
     const dependencyProblem=editError(original,context.state);if(dependencyProblem){context.state=original;formError(dependencyProblem);return;}
+    if (fd.has("saveSouvenir")) {
+      const completed = context.state.actions.filter(a => a.weekId === week.id && a.status === "done");
+      summary.souvenir = { completed: completed.length, actionTitles: completed.slice(0,4).map(a => a.title), win: retroWin || week.retro?.souvenir?.win || "" };
+    }
     week.retro = summary; addXP(context.state, 15, "retro", week.id); const badge = context.newBadgeMessage(before); await context.persist(); closeModal(); navigate("week"); celebrate([tr("app.cap_cloture_15_xp_pour_avoir_pris_du_recul"), badge].filter(Boolean).join(" · "));
   }
 

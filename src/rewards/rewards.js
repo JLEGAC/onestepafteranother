@@ -1,12 +1,13 @@
 import config from "../data/recompenses.json" with { type: "json" };
+import { rewardAvailability } from "./availability.js";
 import { mountSpirograph } from "./modules/spirograph/index.js";
 
 const rewards = Object.freeze([
-  Object.freeze({ id: "spirograph", icon: "✿", level: config.experiences.spirograph, mount: mountSpirograph })
+  Object.freeze({ id: "spirograph", icon: "✿", ...rewardAvailability(config.experiences.spirograph), mount: mountSpirograph })
 ]);
 
-export function listRewards() { return rewards; }
-export function getReward(id) { return rewards.find(reward => reward.id === id); }
+export function listRewards() { return rewards.filter(r=>r.enabled); }
+export function getReward(id) { return listRewards().find(reward => reward.id === id); }
 
 // The counter and grant exist only for the current document. Ordinary visits
 // to #rewards, including reload and Forward after leaving, never grant access.

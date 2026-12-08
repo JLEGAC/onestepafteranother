@@ -68,6 +68,7 @@ async function diagnostics(error){
 }
 let page=await context.newPage();
 const ready=async p=>{await p.waitForSelector('#page-content');};
+const rewardTab=async id=>page.locator('#tab-reward-'+id).click();
 try {
  await page.goto(url+'?installer=1');await page.getByRole('dialog').waitFor();
  await page.getByRole('button',{name:'Fermer',exact:true}).click();
@@ -83,9 +84,9 @@ try {
  await page.waitForFunction(()=>!document.querySelector('#vision-form'));
  const achievementNotice=page.locator('#achievement-notice');
  await achievementNotice.getByText('Ma boussole',{exact:false}).waitFor();
- await page.locator('.xp-earned').waitFor();
- assert.equal(await page.locator('.xp-earned').textContent(),'+10 XP');
- assert.equal(await page.locator('.confetti-layer i').count(),10);
+ await achievementNotice.locator('.achievement-xp').waitFor();
+ assert.equal(await achievementNotice.locator('.achievement-xp').textContent(),'+10 XP');
+ assert.equal(await page.locator('.confetti-reveal i').count(),56);
  await achievementNotice.getByRole('button',{name:'Voir mes réussites'}).click();
  await page.waitForURL(/#rewards$/);
  assert.equal(await achievementNotice.isVisible(),false);
@@ -95,6 +96,8 @@ try {
  await page.locator('.xp-earned').waitFor();
  assert.equal(await page.locator('.confetti-layer').count(),0);
  await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('[data-mood]').first().click();
+ await page.waitForFunction(()=>document.querySelectorAll('.confetti-xp i').length===24);
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await page.goto(url);await ready(page);
  assert.match(await page.locator('#app').innerText(),/Avancer sereinement/);
@@ -105,8 +108,7 @@ try {
  await page.locator('#stone-form [name="title"]').fill('Je suis une super maman');
  await page.locator('#stone-form [name="description"]').fill('Présente et attentive');
  await page.locator('button[form="stone-form"]').click();
- await page.locator('.identity-menu > summary').click();
- await page.locator('[data-action="new-pillar"]').click();
+ await page.locator('.identity-pillar-row [data-action="new-pillar"]').click();
  await page.locator('#pillar-form [name="title"]').fill('Transmission');
  await page.locator('#pillar-form [data-symbol-open]').click();
  await page.locator('#pillar-form [data-symbol-type]').selectOption('mono');
@@ -114,12 +116,11 @@ try {
  await page.locator('#pillar-form [data-choice="♡"]').click();
  await page.locator('#pillar-form [data-symbol-color] select').selectOption('purple');
  await page.locator('button[form="pillar-form"]').click();
- await page.locator('.pillar-menu > summary').click();
  await page.locator('[data-action="new-goal"]').click();
+ assert.notEqual(await page.locator('#goal-form [name="pillar"]').inputValue(),'');
  await page.locator('#goal-form [name="title"]').fill('Partager un moment');
  await page.locator('button[form="goal-form"]').click();
- if(await page.locator('.pillar-menu[open]').count())await page.locator('.pillar-menu > summary').click();
- await page.locator('.board-goal > summary').click();
+ await page.locator('.board-goal[open]').waitFor();
  await page.locator('[data-action="new-step"]').click();
  await page.locator('#step-form [name="title"]').fill('Organiser les papiers');
  await page.locator('#step-form [data-symbol-open]').click();
@@ -128,6 +129,7 @@ try {
  await page.locator('button[form="step-form"]').click();
  await page.locator('[data-action="new-action"]').click();
  await page.locator('#action-form [name="title"]').fill('Rassembler la corbeille');
+ await page.locator('#action-form [name="cue"]').fill('Après le café, ouvrir le tiroir.');
  await page.locator('button[form="action-form"]').click();
  await page.locator('[data-action="new-action"]').click();
  await page.locator('#action-form [name="title"]').fill('Classer les factures');
@@ -145,10 +147,18 @@ try {
  await page.locator('#schedule-action-form [name="date"]').selectOption(dates[0]);
  await page.locator('#schedule-action-form [name="slot"]').selectOption('morning');
  await page.locator('button[form="schedule-action-form"]').click();
+ await page.locator('.bottom-nav [data-page="week"]').click();
+ const firstFocus=page.locator('.action-card').filter({has:page.getByRole('heading',{name:'Rassembler la corbeille',exact:true})});
+ await firstFocus.locator('[data-action="pin-today"]').click();
+ await page.locator('.bottom-nav [data-page="home"]').click();
+ await page.locator('.is-daily-focus').getByText('Après le café, ouvrir le tiroir.',{exact:false}).waitFor();
  const previous=page.locator('.action-card').filter({has:page.getByRole('heading',{name:'Rassembler la corbeille',exact:true})});
  await previous.locator('[data-action="complete-action"]').click();
  await page.getByText('Petits pas II : 1/10',{exact:true}).waitFor();
- assert.equal(await page.locator('.xp-earned progress').evaluate(p=>p.value),1);
+ assert.equal(await page.locator('.xp-earned progress, #achievement-notice:not([hidden]) .achievement-xp progress').evaluate(p=>p.value),1);
+ await previous.locator('.done-ribbon').getByText('Ton pas du jour est fait : Rassembler la corbeille',{exact:true}).waitFor();
+ await page.locator('.bottom-nav [data-page="cible"]').click();
+ await page.locator('[data-action="stone-detail"]').click();
  await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('.action-card')];return cards.find(c=>c.querySelector('h3')?.textContent==='Classer les factures')?.querySelector('[data-action="complete-action"]')?.disabled===false;});
  await dependent.locator('[data-action="complete-action"]').click();
  await page.locator('[data-action="edit-step"]').click();
@@ -193,6 +203,20 @@ try {
  await page.locator('button[form="habit-form"]').click();
  await page.locator('.identity-habits .chosen-symbol').waitFor();
  assert.equal(await page.locator('.identity-habits .chosen-symbol').innerText(),'📖');
+ await page.locator('.bottom-nav [data-page="habits"]').click();
+ const habit=page.locator('.habit-row').filter({hasText:'Lire ensemble'});
+ await habit.locator('[data-action="edit-habit"]').click();
+ await page.locator('#habit-form [name="weeklyTarget"]').fill('4');
+ await page.locator('button[form="habit-form"]').click();
+ await habit.getByText('Cette semaine : 0/4 jours').waitFor();
+ await habit.locator('[data-action="edit-habit"]').click();
+ await page.locator('[data-action="pause-habit"]').click();
+ await habit.getByText('En pause',{exact:false}).waitFor();
+ assert.equal(await habit.locator('[data-action="toggle-habit"]').isDisabled(),true);
+ await habit.locator('[data-action="edit-habit"]').click();
+ await page.locator('[data-action="pause-habit"]').click();
+ await habit.locator('[data-action="toggle-habit"]:enabled').waitFor();
+ mark('✓ pas du jour, repère facultatif, objectif hebdomadaire et pause');
  mark('✓ icônes sur les identités, piliers, étapes et habitudes : choix, couleur, retrait et conservation');
  mark('Vérification des colonnes compactes, de Vision et de l’avatar');
  const profileLink=page.locator('.header-icon[data-page="profile"]');
@@ -200,6 +224,16 @@ try {
  await profileLink.click();
  assert.match(page.url(),/#profile$/);
  await page.locator('.xp-profile-card [data-page="rewards"]').click();
+ const badgeTab=page.locator('#tab-reward-badges');
+ await badgeTab.focus();
+ await page.keyboard.press('End');
+ assert.equal(await page.locator('#tab-reward-journal').getAttribute('aria-selected'),'true');
+ await page.locator('#reward-journal').getByText('Ma boussole',{exact:false}).waitFor();
+ await badgeTab.click();
+ await page.locator('[data-badge-family-filter]').selectOption('actions');
+ assert.equal(await page.locator('[data-badge-family="secrets"]').isVisible(),false);
+ await page.locator('[data-badge-family-filter]').selectOption('');
+ await rewardTab('pauses');
  await page.locator('.reward-experience').waitFor();
  await page.goBack();
  await page.locator('.xp-profile-card').waitFor();
@@ -217,10 +251,33 @@ try {
  assert.equal(await page.locator('.identity-info > div').first().isVisible(),false);
  await page.locator('.identity-info > summary').first().click();
  await page.locator('.identity-info > div').first().getByText('Présente et attentive').waitFor();
+ const firstIdentity=page.locator('.identity-board > article').first();
+ for (const title of ['Lecture','Repos']) {
+  const menu=firstIdentity.locator('.identity-menu');
+  if (await menu.getAttribute('open')===null) await menu.locator('summary').click();
+  await menu.locator('[data-action="new-pillar"]').click();
+  await page.locator('#pillar-form [name="title"]').fill(title);
+  await page.locator('button[form="pillar-form"]').click();
+  await firstIdentity.locator('.pillar-chip').getByText(title,{exact:true}).waitFor();
+ }
+ const row=firstIdentity.locator('.pillar-chips');
+ assert.ok(await row.locator('.pillar-chip').evaluateAll(chips=>new Set(chips.map(c=>c.offsetTop)).size===1));
+ await firstIdentity.locator('[data-action="new-goal"]').click();
+ const pillarSelect=page.locator('#goal-form [name="pillar"]');
+ assert.equal(await pillarSelect.inputValue(),'');
+ await pillarSelect.selectOption({label:'Lecture'});
+ await page.locator('#goal-form [name="title"]').fill('Lire ensemble');
+ await page.locator('button[form="goal-form"]').click();
+ const reading=firstIdentity.locator('.board-goal').filter({hasText:'Lire ensemble'});
+ assert.equal(await reading.locator('.pillar-number').getAttribute('title'),'Lecture');
+ assert.match(await reading.locator('.pillar-number').innerText(),/2$/);
+ assert.equal(await firstIdentity.locator('.identity-goals .board-goal').count(),2);
  const pillar=page.locator('.pillar-chip[data-id]:not([data-id=""])').first();
  await pillar.click();
  assert.equal(await pillar.getAttribute('aria-pressed'),'true');
+ assert.equal(await reading.count(),0);
  await pillar.click();
+ assert.equal(await reading.count(),1);
  assert.equal(await pillar.getAttribute('aria-pressed'),'false');
  await page.locator('.bottom-nav [data-page="vision"]').click();
  assert.equal(await page.locator('.vision-description').first().isVisible(),false);
@@ -279,7 +336,7 @@ try {
  const forest=page.locator('[data-theme-setting][value="forest"]');
  const tester=page.locator('[data-reward-preview]');
  const spirograph=page.locator('[data-open-reward="spirograph"]');
- const tapForest=async count=>{for(let i=0;i<count;i++)await forest.click();};
+ const tapForest=async count=>{await rewardTab('themes');for(let i=0;i<count;i++)await forest.click();};
  const snapshot=()=>page.evaluate(async()=>{
   const db=await new Promise((resolve,reject)=>{
    const req=indexedDB.open('un-pas-apres-lautre',4);
@@ -315,6 +372,7 @@ try {
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('html').getAttribute('data-theme'),originalTheme);
  assert.equal(await page.locator('[data-preview-theme="lavender"]').evaluate(el=>el===document.activeElement),true);
+ await rewardTab('pauses');
  await spirograph.click();
  const canvas=page.locator('.reward-spirograph canvas');
  const image=await canvas.evaluate(c=>c.toDataURL());
@@ -327,11 +385,13 @@ try {
  await page.locator('.xp-profile-card').waitFor();
  assert.equal(await canvas.count(),0);
  await page.goForward();
+ await rewardTab('pauses');
  await page.locator('.reward-experience').waitFor();
  assert.equal(await tester.count(),0);
  assert.equal(await spirograph.count(),0);
  await tapForest(20);
  await tester.waitFor();
+ await rewardTab('pauses');
  await spirograph.click();
  await page.evaluate(()=>{
   Object.defineProperty(document,'hidden',{value:true,configurable:true});
@@ -344,11 +404,13 @@ try {
  await tester.waitFor();
  await page.locator('.bottom-nav [data-page="home"]').click();
  await page.goBack();
+ await rewardTab('pauses');
  await page.locator('.reward-experience').waitFor();
  assert.equal(await tester.count(),0);
  await tapForest(20);
  await tester.waitFor();
  await page.reload();
+ await rewardTab('pauses');
  await page.locator('.reward-experience').waitFor();
  assert.equal(await tester.count(),0);
  assert.deepEqual(await snapshot(),beforeRewards);
@@ -449,6 +511,36 @@ try {
   await themePage.waitForFunction(()=>document.documentElement.dataset.theme==='dawn');
   assert.deepEqual(errors,[]);
   mark('✓ Aurore essayée sans écriture, puis conservée sur confirmation');
+  await themePage.evaluate(()=>new Promise((resolve,reject)=>{
+    const request=indexedDB.open('un-pas-apres-lautre',4);
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result, tx=db.transaction('workspace','readwrite'), store=tx.objectStore('workspace');
+      const read=store.get('workspace');
+      read.onsuccess=()=>{
+        const record=read.result;
+        record.state.achievements.lastOpen=new Date(Date.now()-4*86400000).toISOString();
+        record.state.weeks.push({id:'2025-01-06',start:'2025-01-06',end:'2025-01-12',retro:null});
+        store.put(record);
+      };
+      tx.oncomplete=()=>{db.close();resolve();};
+      tx.onerror=()=>{db.close();reject(tx.error);};
+    };
+  }));
+  await themePage.reload();await ready(themePage);
+  await themePage.locator('.bottom-nav [data-page="home"]').click();
+  await themePage.getByRole('heading',{name:'Content de te retrouver'}).waitFor();
+  await themePage.locator('[data-action="dismiss-return"]').click();
+  assert.equal(await themePage.locator('.rhythm-return').count(),0);
+  await themePage.locator('[data-action="retro"][data-week="2025-01-06"]').click();
+  await themePage.locator('#retro-form [name="win"]').fill('J’ai pris un moment pour écrire');
+  await themePage.locator('#retro-form [name="saveSouvenir"]').check();
+  await themePage.locator('button[form="retro-form"]').click();
+  await themePage.locator('.bottom-nav [data-page="home"]').click();
+  await themePage.locator('.win-section [data-page="wins"]').click();
+  await themePage.locator('.rhythm-souvenir').getByText('J’ai pris un moment pour écrire',{exact:false}).waitFor();
+  mark('✓ retour après une pause et souvenir du Cap dans les victoires');
+
  } finally {await themeContext.close();}
  // Independently test closing ALL clients after deferring an update. Both
  // browser outcomes are valid: automatic activation, or a still-waiting worker.

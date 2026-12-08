@@ -6,13 +6,18 @@ import en from "../src/locales/en/interface.json" with {type:"json"};
 import { createInitialState, exportObject, validateImport } from "../src/data.js";
 import { achievementCards, collectAchievements, recordAchievementEvent, recordOpening } from "../src/rewards/achievements.js";
 import { themeAvailable, themeRewards } from "../src/appearance.js";
+import { rewardAvailability } from "../src/rewards/availability.js";
 import { renderRewardsPage } from "../src/engagement-views.js";
 import { mergeSnapshots } from "../src/cloud/restore.js";
 
 test("reward settings reference translated badges with valid thresholds",()=>{
   assert.equal(config.ambiances.forest,1);
   assert.deepEqual(Object.keys(config.ambiances).sort(),themeRewards.map(t=>t.id).sort());
-  for(const n of [...Object.values(config.ambiances), ...Object.values(config.experiences)])assert.ok(Number.isInteger(n)&&n>=1);
+  for(const entry of [...Object.values(config.ambiances), ...Object.values(config.experiences)]){
+    const n=typeof entry==="number"?entry:entry?.niveau;
+    assert.ok(Number.isInteger(n)&&n>=1);
+    if(typeof entry==="object"&&Object.hasOwn(entry,"actif"))assert.equal(typeof entry.actif,"boolean");
+  }
   for(const [id,b] of Object.entries(config.badges)){
     for(const dict of [fr,en])for(const field of ["badge","desc"])assert.ok(dict[`rewards.${field}.${id}`]);
     assert.ok(b.icone && fr["rewards.family."+b.famille]);
@@ -21,6 +26,12 @@ test("reward settings reference translated badges with valid thresholds",()=>{
     else if(c.type==="espaces")assert.equal(new Set(c.valeurs).size,c.valeurs.length);
     else assert.ok(Number.isInteger(c.nombre??1)&&(c.nombre??1)>0);
   }
+});
+
+test("catalog entries may hide an experience without discarding its unlock threshold",()=>{
+  assert.deepEqual(rewardAvailability(2),{level:2,enabled:true});
+  assert.deepEqual(rewardAvailability({niveau:2,actif:false}),{level:2,enabled:false});
+  assert.deepEqual(rewardAvailability({niveau:2,actif:true}),{level:2,enabled:true});
 });
 
 test("historical rewards survive removal of their source and backup without changing XP",()=>{
@@ -87,4 +98,36 @@ test("Small steps awards 1, 10, 50 and 100 actions without remapping existing un
   assert.equal(saved.target,100);
   assert.equal(saved.unlocked,true);
   assert.equal(saved.date,"2026-01-01T10:00:00.000Z");
+});
+
+test("creations are counted once and survive deletion and restoring a backup",()=>{
+  const state=createInitialState();
+  for (const id of ["one","two","three"]) {
+    state.habits.push({id,title:"Habit"});
+    collectAchievements(state);
+    state.habits=[];
+  }
+  const reloaded=validateImport(exportObject(state));
+  const badge=achievementCards(reloaded).find(x=>x.id==="habitudes-2");
+  assert.equal(badge.progress,3);
+  assert.equal(badge.unlocked,true);
+  reloaded.habits.push({id:"three",title:"Habit"});
+  collectAchievements(reloaded);
+  assert.equal(achievementCards(reloaded).find(x=>x.id==="habitudes-2").progress,3);
+});
+
+test("weekly plan creation only counts weeks with activity and remembers them once",()=>{
+  const state=createInitialState();
+  state.weeks=[
+    {id:"a",objective:"Passer à l’action"},
+    {id:"b",objective:""},
+    {id:"c",objective:""}
+  ];
+  state.actions.push({id:"one",weekId:"b"},{id:"two",weekId:"b"});
+  collectAchievements(state);
+  state.weeks[0].objective="";
+  state.actions=[];
+  assert.equal(achievementCards(state).find(b=>b.id==="caps-prepares-2").progress,2);
+  state.weeks[2].retro={};
+  assert.ok(collectAchievements(state).some(b=>b.id==="caps-prepares-2"));
 });

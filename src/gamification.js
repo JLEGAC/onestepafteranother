@@ -1,3 +1,4 @@
+import { habitPaused, onlyPausedBetween } from "./habit-rhythm.js";
 import { tr } from "./i18n.js";
 const effortXP = { S: 10, M: 20, L: 35, XL: 50, XXL: 70 };
 
@@ -39,7 +40,7 @@ export const badgeCatalog = [
   { id: "first-habit", title: tr("gamification.rituel_lance"), icon: "🌱", description: tr("gamification.valider_une_premiere_habitude"), test: state => Object.values(state.habitLogs).some(day => Object.values(day).some(Boolean)) },
   { id: "habit-week", title: tr("gamification.une_semaine_d_elan"), icon: "🔥", description: tr("gamification.tenir_une_habitude_7_jours_de_suite"), test: state => state.habits.some(habit => bestHabitStreak(state, habit.id) >= 7) },
   { id: "grand-slam", title: tr("gamification.grand_chelem"), icon: "🏆", description: tr("gamification.completer_toutes_les_habitudes_d_une_journee"), test: state => Object.entries(state.habitLogs).some(([date, day]) => {
-    const habits = state.habits.filter(habit => (habit.createdAtDate || habit.createdAt?.slice(0, 10) || "0000-00-00") <= date && date <= (habit.archivedAt || "9999-99-99"));
+    const habits = state.habits.filter(habit => (habit.createdAtDate || habit.createdAt?.slice(0, 10) || "0000-00-00") <= date && date <= (habit.archivedAt || "9999-99-99") && !habitPaused(habit,date));
     return habits.length > 0 && habits.every(habit => day[habit.id]);
   }) },
   { id: "first-challenge", title: tr("gamification.defi_releve"), icon: "🎯", description: tr("gamification.terminer_un_defi"), test: state => state.challenges.some(item => item.status === "completed") },
@@ -55,10 +56,9 @@ function bestHabitStreak(state, habitId) {
   let best = 0;
   let current = 0;
   let previous = "";
+  const habit=state.habits.find(h=>h.id===habitId);
   for (const date of dates) {
-    const [year, month, day] = date.split("-").map(Number);
-    const [previousYear, previousMonth, previousDay] = previous.split("-").map(Number);
-    const consecutive = previous && Date.UTC(year, month - 1, day) - Date.UTC(previousYear, previousMonth - 1, previousDay) === 86_400_000;
+    const consecutive = previous && onlyPausedBetween(habit,previous,date);
     current = consecutive ? current + 1 : 1;
     best = Math.max(best, current);
     previous = date;
