@@ -1,3 +1,0 @@
-[functions.delete-account]
-verify_jwt = false
-# JWT is verified explicitly with auth.getUser(token), including current auth user existence.
