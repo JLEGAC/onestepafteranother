@@ -1404,7 +1404,8 @@
   "rewards.family.validations": "Rituels",
   "rewards.family.caps": "Cap Hebdo",
   "rewards.family.victoires": "Victoires",
-  "rewards.family.secrets": "Secrets",
+  "rewards.family.secrets": "Réussites secrètes",
   "rewards.family.existing": "Badges existants",
-  "rewards.notices": "Annonces de nouvelles réussites"
+  "rewards.notices": "Annonces de nouvelles réussites",
+  "rewards.secretProgress": "{1} / {2} découvertes"
 }

@@ -1404,7 +1404,8 @@
   "rewards.family.validations": "Rituals",
   "rewards.family.caps": "Weekly Plan",
   "rewards.family.victoires": "Wins",
-  "rewards.family.secrets": "Secrets",
+  "rewards.family.secrets": "Secret achievements",
   "rewards.family.existing": "Existing badges",
-  "rewards.notices": "New achievement announcements"
+  "rewards.notices": "New achievement announcements",
+  "rewards.secretProgress": "{1} / {2} discovered"
 }

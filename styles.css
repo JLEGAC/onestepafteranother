@@ -324,8 +324,13 @@ html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
 .reward-family .badge-card.locked{opacity:1;filter:none}
 .reward-section [hidden]{display:none}
 .reward-theme-hint{margin:14px 0 20px;line-height:1.55;color:var(--ink);font-size:.875rem}
-.secret-teaser{display:inline-block;padding:8px 0;color:var(--muted)}
 #achievement-notice:not(:empty){position:fixed;inset:auto 12px calc(5.5rem + env(safe-area-inset-bottom)) 12px;max-width:28rem;margin:auto;padding:12px;text-align:center;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:12px;z-index:60;pointer-events:none}
 .reward-family .badge-card.unlocked[data-badge-tier="1"]{border-inline-start:4px solid #bc8964}
 .reward-family .badge-card.unlocked[data-badge-tier="2"]{border-inline-start:4px solid #9caebb}
 .reward-family .badge-card.unlocked[data-badge-tier="3"]{border-inline-start:4px solid #d7af58}
+
+.secret-count{margin-inline-start:.5rem;color:var(--muted);font-weight:500}
+.secret-badge-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.secret-badge-list .secret-badge{min-height:44px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:8px 12px;text-align:start}
+.secret-badge-list .secret-badge b{font-size:.875rem;overflow-wrap:anywhere}
+.secret-badge-list .secret-badge .secret-badge-state{font-size:.875rem}

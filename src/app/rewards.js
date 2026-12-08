@@ -103,9 +103,7 @@ export function createRewardsController(context) {
         if (!card.hidden) count++;
       }
       for (const group of app.querySelectorAll("[data-badge-family]")) group.hidden = !group.querySelector("[data-badge-status]:not([hidden])");
-      const teaser = app.querySelector("[data-secret-teaser]");
-      if (teaser) teaser.hidden = badgeFilter.value === "earned";
-      app.querySelector("[data-badge-empty]").hidden = count !== 0 || Boolean(teaser && !teaser.hidden);
+      app.querySelector("[data-badge-empty]").hidden = count !== 0;
     });
     app.querySelector("[data-theme-select]")?.addEventListener("change",async event=>{
       const theme=themeRewards.find(t=>t.id===event.currentTarget.value);

@@ -11,7 +11,7 @@ Dans `badges`, les seuils modifiables sont dans `condition.nombre`. Pour masquer
 | `visite`, `lexique`, `dropbox`, `export`, `personnalisation`, `spirograph`, `outil`, `livre`, `bug`, `idee` | Actions ponctuelles, seuil 1. Pour les deux contributions, seul le clic d’ouverture compte. |
 
 ## Easter eggs
-Le champ `secret` masque le nom et la condition jusqu’à l’obtention. Une seule carte anonyme indique qu’il reste des secrets à découvrir. Le JSON reste lisible par qui consulte le dépôt.
+Le champ `secret` laisse apparaître l’icône, le titre et l’état de découverte. La condition reste masquée dans l’interface, même une fois la réussite obtenue ou en mode testeur. Le JSON reste lisible par qui consulte le dépôt.
 
 - `heure` : ouverture entre `debut` (inclus) et `fin` (exclue), en heure locale. Une plage peut traverser minuit.
 - `ambiances`, `rosaces`, `definitions` : nombre de choix distincts. Les aperçus du mode testeur ne comptent pas.

@@ -140,13 +140,16 @@ export function capsuleForm(capsule = null) {
 
 export function renderRewardsPage(state, preview = false) {
   const badges = [...badgesFor(state).map(b => ({...b, family:"existing"})), ...achievementCards(state)];
-  const visible = badges.filter(b => !b.secret || b.unlocked || preview);
   const families = new Map();
-  for (const badge of visible) {
+  for (const badge of badges) {
     if (!families.has(badge.family)) families.set(badge.family, []);
     families.get(badge.family).push(badge);
   }
   const card = badge => {
+    if (badge.secret) {
+      const status = badge.unlocked ? "earned" : "pending";
+      return `<article data-badge-status="${status}" class="badge-card secret-badge ${badge.unlocked ? "unlocked" : "locked"}"><span aria-hidden="true">${esc(badge.icon)}</span><b>${esc(badge.title)}</b><span class="secret-badge-state"><span aria-hidden="true">${badge.unlocked ? "✓" : "🔒"}</span><span class="visually-hidden">${tr("rewards."+status)}</span></span></article>`;
+    }
     const date = badge.date ? new Intl.DateTimeFormat(formatLocale, { dateStyle:"medium" }).format(new Date(badge.date))
       : badge.date === null ? tr("rewards.historical") : "";
     return `<article data-badge-tier="${badge.tier || 0}" data-badge-status="${badge.unlocked ? "earned" : "pending"}" class="badge-card ${badge.unlocked ? "unlocked" : preview ? "reward-badge-preview" : "locked"}"><span aria-hidden="true">${badge.unlocked || preview ? esc(badge.icon) : "🔒"}</span><b>${esc(badge.title)}</b><small>${esc(badge.description)}</small>${date ? `<small>${esc(date)}</small>` : ""}${!badge.unlocked && !badge.secret && badge.target > 1 ? `<small>${badge.progress} / ${badge.target}</small>` : ""}</article>`;
@@ -172,9 +175,12 @@ export function renderRewardsPage(state, preview = false) {
     ${preview ? `<p class="reward-preview-note" data-reward-preview><b>${tr("rewards.tester")}</b> · ${tr("rewards.testerNote")}</p>` : ""}
     <nav class="reward-jumps" aria-label="${attrText("rewards.nav")}">${[["reward-pauses","rewards.experiences"],["reward-badges","engagement_views.collection_de_badges"],["reward-themes","engagement_views.apparence"]].map(([id,label])=>`<button type="button" class="button button-outline" data-reward-jump="${id}">${tr(label)}</button>`).join("")}</nav>
     <section class="section reward-section" id="reward-pauses" tabindex="-1"><div class="section-heading"><h2>${tr("rewards.experiences")}</h2></div>${experiences}</section>
-    <section class="section reward-section" id="reward-badges" tabindex="-1"><div class="section-heading"><div><h2>${tr("engagement_views.collection_de_badges")}</h2><p>${tr("engagement_views.1_2_obtenus", visible.filter(b => b.unlocked).length, visible.length)}</p></div><select data-badge-filter aria-label="${attrText("engagement_views.collection_de_badges")}">${["all","earned","pending"].map(x=>`<option value="${x}">${tr("rewards."+x)}</option>`).join("")}</select></div>
-    ${[...families].map(([family,members])=>`<details class="reward-family" data-badge-family open><summary>${tr("rewards.family."+family)}</summary><div class="badge-grid">${members.map(card).join("")}</div></details>`).join("")}
-    ${!preview && badges.some(b => b.secret && !b.unlocked) ? `<small class="secret-teaser" data-secret-teaser>? ${tr("rewards.secret")}</small>` : ""}
+    <section class="section reward-section" id="reward-badges" tabindex="-1"><div class="section-heading"><div><h2>${tr("engagement_views.collection_de_badges")}</h2><p>${tr("engagement_views.1_2_obtenus", badges.filter(b => b.unlocked).length, badges.length)}</p></div><select data-badge-filter aria-label="${attrText("engagement_views.collection_de_badges")}">${["all","earned","pending"].map(x=>`<option value="${x}">${tr("rewards."+x)}</option>`).join("")}</select></div>
+    ${[...families].map(([family,members])=>{
+      const secret = family === "secrets";
+      const progress = secret ? ` <small class="secret-count">${tr("rewards.secretProgress", members.filter(b => b.unlocked).length, members.length)}</small>` : "";
+      return `<details class="reward-family" data-badge-family open><summary>${tr("rewards.family."+family)}${progress}</summary><div class="${secret ? "secret-badge-list" : "badge-grid"}">${members.map(card).join("")}</div></details>`;
+    }).join("")}
     <p data-badge-empty hidden>${tr("rewards.empty")}</p></section>
     <section class="section reward-section" id="reward-themes" tabindex="-1"><div class="section-heading"><h2>${tr("engagement_views.choisis_ton_ambiance")}</h2></div><div class="theme-grid">${themes}</div><p class="reward-theme-hint">${tr("engagement_views.de_nouvelles_ambiances_se_devoilent_avec_les_niveaux_te")}</p></section>
     <button class="button button-outline wide" data-page="progress">${tr("layout.progressBack")}</button>`;

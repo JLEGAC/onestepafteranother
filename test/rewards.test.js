@@ -36,10 +36,19 @@ test("historical rewards survive removal of their source and backup without chan
 
 test("secrets handle midnight, distinct events, pause and previews",()=>{
   const s=createInitialState();
-  assert.doesNotMatch(renderRewardsPage(s),/Curiosité nocturne/);
+  const secret = achievementCards(s).find(b=>b.id==="curiosite-nocturne");
+  const locked = renderRewardsPage(s);
+  for (const badge of achievementCards(s).filter(b=>b.secret)) {
+    assert.ok(locked.includes(badge.icon) && locked.includes(badge.title));
+    assert.ok(!locked.includes(badge.description));
+    assert.ok(!renderRewardsPage(s,true).includes(badge.description));
+  }
+  assert.match(locked,/0 \/ 7 découvertes/);
   recordOpening(s,new Date(2026,0,1,1));
   assert.ok(collectAchievements(s).some(b=>b.id==="curiosite-nocturne"));
-  assert.match(renderRewardsPage(s),/Curiosité nocturne/);
+  const unlocked = renderRewardsPage(s);
+  assert.match(unlocked,/1 \/ 7 découvertes/);
+  assert.ok(!unlocked.includes(secret.description));
   for(const id of ["a","b","a","c","d","e"])recordAchievementEvent(s,"definitions",id);
   recordOpening(s,new Date(2026,0,9,6));
   const gained=collectAchievements(s).map(b=>b.id);
