@@ -1,4 +1,4 @@
-[🇬🇧 English version](README.en.md)
+<a href="README.en.md"><img src="docs/images/flag-gb.svg" width="24" height="16" alt=""> English version</a>
 
 # Un pas après l'autre
 

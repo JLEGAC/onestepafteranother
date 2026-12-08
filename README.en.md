@@ -1,4 +1,4 @@
-[🇫🇷 Version française](README.md)
+<a href="README.md"><img src="docs/images/flag-fr.svg" width="24" height="16" alt=""> Version française</a>
 
 # Un pas après l’autre
 
