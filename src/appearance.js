@@ -1,14 +1,17 @@
+import config from "./data/recompenses.json" with { type: "json" };
 import {tr} from "./i18n.js";
 
 export const themeRewards = [
-  {id:"forest",name:tr("gamification.forest"),level:1},
-  {id:"dawn",name:tr("gamification.dawn"),level:3},
-  {id:"lavender",name:tr("gamification.lavender"),level:5},
-  {id:"night-grove",name:tr("audit.grove"),level:1,dark:true},
-  {id:"quiet-paper",name:tr("audit.paper"),level:1},
-  {id:"blue-horizon",name:tr("audit.indigo"),level:1},
-  {id:"soft-ink",name:tr("audit.ink"),level:1,dark:true}
-];
+  {id:"forest",name:tr("gamification.forest")},
+  {id:"dawn",name:tr("gamification.dawn")},
+  {id:"lavender",name:tr("gamification.lavender")},
+  {id:"night-grove",name:tr("audit.grove"),dark:true},
+  {id:"quiet-paper",name:tr("audit.paper")},
+  {id:"blue-horizon",name:tr("audit.indigo")},
+  {id:"soft-ink",name:tr("audit.ink"),dark:true}
+].map(theme => ({ ...theme, level: config.ambiances[theme.id] }));
+
+export const themeAvailable = (theme, state) => theme.id === "forest" || state.preferences.theme === theme.id || theme.level <= Math.floor(state.xp.total / 100) + 1;
 
 export function applyAppearance(preferences, { persist = true } = {}) {
   const theme=themeRewards.find(t=>t.id===preferences.theme)||themeRewards[0];

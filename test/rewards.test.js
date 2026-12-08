@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import config from "../src/data/recompenses.json" with {type:"json"};
+import fr from "../src/locales/fr/interface.json" with {type:"json"};
+import en from "../src/locales/en/interface.json" with {type:"json"};
+import { createInitialState, exportObject, validateImport } from "../src/data.js";
+import { achievementCards, collectAchievements, recordAchievementEvent, recordOpening } from "../src/rewards/achievements.js";
+import { themeAvailable, themeRewards } from "../src/appearance.js";
+import { renderRewardsPage } from "../src/engagement-views.js";
+import { mergeSnapshots } from "../src/cloud/restore.js";
+
+test("reward settings reference translated badges with valid thresholds",()=>{
+  assert.equal(config.ambiances.forest,1);
+  assert.deepEqual(Object.keys(config.ambiances).sort(),themeRewards.map(t=>t.id).sort());
+  for(const n of [...Object.values(config.ambiances), ...Object.values(config.experiences)])assert.ok(Number.isInteger(n)&&n>=1);
+  for(const [id,b] of Object.entries(config.badges)){
+    for(const dict of [fr,en])for(const field of ["badge","desc"])assert.ok(dict[`rewards.${field}.${id}`]);
+    assert.ok(b.icone && fr["rewards.family."+b.famille]);
+    const c=b.condition;
+    if(c.type==="heure")for(const key of ["debut","fin"])assert.match(c[key],/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+    else if(c.type==="espaces")assert.equal(new Set(c.valeurs).size,c.valeurs.length);
+    else assert.ok(Number.isInteger(c.nombre??1)&&(c.nombre??1)>0);
+  }
+});
+
+test("historical rewards survive removal of their source and backup without changing XP",()=>{
+  const s=createInitialState();s.profile.vision="Avancer";s.xp.total=400;
+  const ids=collectAchievements(s,{historical:true}).map(b=>b.id);
+  assert.ok(ids.includes("niveau-1") && ids.includes("vision"));
+  s.profile.vision="";
+  const restored=validateImport(exportObject(s));
+  assert.equal(restored.xp.total,400);
+  assert.equal(achievementCards(restored).find(b=>b.id==="vision").date,null);
+  assert.deepEqual(collectAchievements(restored),[]);
+});
+
+test("secrets handle midnight, distinct events, pause and previews",()=>{
+  const s=createInitialState();
+  assert.doesNotMatch(renderRewardsPage(s),/Curiosité nocturne/);
+  recordOpening(s,new Date(2026,0,1,1));
+  assert.ok(collectAchievements(s).some(b=>b.id==="curiosite-nocturne"));
+  assert.match(renderRewardsPage(s),/Curiosité nocturne/);
+  for(const id of ["a","b","a","c","d","e"])recordAchievementEvent(s,"definitions",id);
+  recordOpening(s,new Date(2026,0,9,6));
+  const gained=collectAchievements(s).map(b=>b.id);
+  assert.ok(["mot-apres-mot","a-mon-rythme","nouveau-jour"].every(id=>gained.includes(id)));
+});
+
+test("saved appearance is retained and merging discoveries does not create conflicts",()=>{
+  const a=createInitialState(), b=structuredClone(a);
+  a.preferences.theme="soft-ink";
+  assert.ok(themeAvailable(themeRewards.find(t=>t.id==="soft-ink"),a));
+  assert.ok(!themeAvailable(themeRewards.find(t=>t.id==="soft-ink"),b));
+  b.preferences.theme=a.preferences.theme;
+  for(const [s,n] of [[a,1],[b,2]]) {
+    recordAchievementEvent(s,"lexique");
+    collectAchievements(s,{now:new Date(2026,1,n)});
+  }
+  const joined=mergeSnapshots(a,b);
+  assert.deepEqual(joined.conflicts,[]);
+  assert.deepEqual(joined.data.achievements.earned,a.achievements.earned);
+});

@@ -13,7 +13,7 @@ const summary=data=>Object.entries(counts(data)).map(([k,v])=>`${v} ${k}`).join(
 
 export async function initDropboxUI(hooks) {
   let error=''; let timer; let queue=Promise.resolve();let restoring=false;const serial=fn=>{const job=queue.then(fn);queue=job.catch(()=>{});return job;}; let last=localStorage.getItem(LAST)||'';
-  try { if(await finishDropboxOAuth()) { error=tr("dropbox_ui.dropbox_est_connecte_choisis_le_comme_service_cloud_pou"); } } catch(e) { error=e.message; }
+  try { if(await finishDropboxOAuth()) { hooks.onConnected?.(); error=tr("dropbox_ui.dropbox_est_connecte_choisis_le_comme_service_cloud_pou"); } } catch(e) { error=e.message; }
   if(dropboxConnected())baseRevision();
   function draw(){
     const mode=document.querySelector('#provider-settings');

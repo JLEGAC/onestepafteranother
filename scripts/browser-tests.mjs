@@ -228,11 +228,9 @@ try {
  assert.match(await page.locator('#page-content').innerText(),/Profile/);
  await languageControl.selectOption('auto');
  await page.waitForFunction(()=>document.documentElement.lang==='fr');await ready(page);
- await page.locator('[data-theme-select]').selectOption('quiet-paper');
- await page.waitForFunction(()=>document.documentElement.dataset.theme==='quiet-paper');
+ assert.equal(await page.locator('[data-theme-select] option[value="quiet-paper"]').count(),0);
  await page.reload();await ready(page);
- assert.equal(await page.locator('[data-theme-select]').inputValue(),'quiet-paper');
- await page.locator('[data-theme-select]').selectOption('forest');
+ assert.equal(await page.locator('[data-theme-select]').inputValue(),'forest');
  await settingsLink.click();
  await page.locator('[data-setting="autoUpdates"]').uncheck();
  await page.waitForFunction(()=>new Promise(resolve=>{
@@ -276,8 +274,16 @@ try {
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
   db.close();
-  return {workspace, local:{...localStorage}, session:{...sessionStorage}};
+  if (workspace?.state?.achievements) delete workspace.state.achievements.lastOpen;
+  if (workspace?.state) delete workspace.state.updatedAt;
+  // Versions and dates may advance after a reload; compare the actual workspace data.
+  return {workspace:workspace?.state, local:{...localStorage}, session:{...sessionStorage}};
  });
+ await page.waitForFunction(()=>new Promise(resolve=>{
+  const req=indexedDB.open('un-pas-apres-lautre',4);
+  req.onerror=()=>resolve(false);
+  req.onsuccess=()=>{const db=req.result;const read=db.transaction('workspace').objectStore('workspace').get('workspace');read.onsuccess=()=>{resolve(!!read.result?.state?.achievements?.events?.espaces?.includes('rewards'));db.close();};read.onerror=()=>{db.close();resolve(false);};};
+ }));
  const beforeRewards=await snapshot();
  const originalTheme=await page.locator('html').getAttribute('data-theme');
  await tapForest(19);

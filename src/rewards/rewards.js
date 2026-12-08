@@ -1,7 +1,8 @@
+import config from "../data/recompenses.json" with { type: "json" };
 import { mountSpirograph } from "./modules/spirograph/index.js";
 
 const rewards = Object.freeze([
-  Object.freeze({ id: "spirograph", icon: "✿", level: 2, mount: mountSpirograph })
+  Object.freeze({ id: "spirograph", icon: "✿", level: config.experiences.spirograph, mount: mountSpirograph })
 ]);
 
 export function listRewards() { return rewards; }

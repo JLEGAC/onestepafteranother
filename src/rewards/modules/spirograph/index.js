@@ -6,7 +6,7 @@ const palettes = [
 const turns = [3, 5, 7, 9, 11, 13];
 const size = 320;
 
-export function mountSpirograph(root) {
+export function mountSpirograph(root, { creation } = {}) {
   root.className = "reward-spirograph";
   root.innerHTML = `
     <p>${tr("rewards.spirograph.intro")}</p>
@@ -53,6 +53,9 @@ export function mountSpirograph(root) {
     ctx.lineWidth = 1.6;
     ctx.stroke();
   };
+  const finishDrawing = () => creation?.([petals.value, depth.value, palette].join(":"));
+  petals.addEventListener("change", finishDrawing, options);
+  depth.addEventListener("change", finishDrawing, options);
   petals.addEventListener("input", draw, options);
   depth.addEventListener("input", draw, options);
   surprise.addEventListener("click", () => {
@@ -60,6 +63,7 @@ export function mountSpirograph(root) {
     depth.value = String(25 + Math.floor(Math.random() * 76));
     palette = (palette + 1) % palettes.length;
     draw();
+    finishDrawing();
   }, options);
   draw();
   return () => events.abort();

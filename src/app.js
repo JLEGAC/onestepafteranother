@@ -1,6 +1,7 @@
+import { collectAchievements, recordAchievementEvent, recordOpening } from "./rewards/achievements.js";
 import { createRewardAccess } from "./rewards/rewards.js";
 import { createRewardHost } from "./rewards/reward-host.js";
-import {applyAppearance} from "./appearance.js";
+import {applyAppearance, themeAvailable} from "./appearance.js";
 import { quickCapture, resumeForm, bindSearch, previousActions } from "./journey.js";
 import { modalController } from "./ui/modal-focus.js";
 import { MAX_BACKUP_BYTES } from "./backup-validation.js";
@@ -97,9 +98,12 @@ function render() {
 }
 
 function setRoute(next) {
+  const wasPreview = rewardAccess.active();
   if (page !== next && page === "rewards") closeModal();
   rewardAccess.route(next);
   page = next;
+  if (!wasPreview) trackAchievement("espaces", next.startsWith("identity/") ? "cible" : next);
+  if (!wasPreview && next === "wins") trackAchievement("livre");
 }
 
 function navigate(next, replace = false) {
@@ -167,7 +171,29 @@ function playChime() {
   } catch { /* audio remains optional */ }
 }
 
-async function persist() { await saveState(state); }
+let achievementTimer;
+let achievementMessages = [];
+async function persist() {
+  const gained = collectAchievements(state);
+  await saveState(state);
+  if (gained.length && state.preferences.achievementNotices !== false) {
+    achievementMessages.push(...gained);
+    clearTimeout(achievementTimer);
+    achievementTimer = setTimeout(() => {
+      const gained = achievementMessages.splice(0);
+      const note = document.querySelector("#achievement-notice");
+      note.textContent = gained.length === 1 ? tr("rewards.unlocked", gained[0].title) : tr("rewards.many", gained.length);
+      achievementTimer = setTimeout(() => { note.textContent = ""; }, 4200);
+    }, 250);
+  }
+}
+function trackAchievement(type, value) {
+  if (!rewardAccess.active() && recordAchievementEvent(state, type, value)) return track(persist());
+}
+function trackTheme(theme) {
+  recordAchievementEvent(state, "ambiances", theme);
+  recordAchievementEvent(state, "personnalisation");
+}
 
 function bindPageInteractions() {
   const notify=app.querySelector('[data-victory-notify]');
@@ -234,7 +260,10 @@ function bindPageInteractions() {
     if (rewardAccess.pressForest()) render();
   });
   app.querySelectorAll("[data-open-reward]").forEach(button => button.addEventListener("click", () => {
-    if (page === "rewards") rewardHost.open(button.dataset.openReward, levelFor(state.xp.total).level, rewardAccess.active());
+    if (page === "rewards") rewardHost.open(button.dataset.openReward, levelFor(state.xp.total).level, rewardAccess.active(), {
+      opened: () => trackAchievement("spirograph"),
+      creation: signature => trackAchievement("rosaces", signature)
+    });
   }));
   app.querySelectorAll("[data-preview-theme]").forEach(button => button.addEventListener("click", () => {
     if (page !== "rewards" || !rewardAccess.active()) return;
@@ -244,15 +273,32 @@ function bindPageInteractions() {
     rewardThemePreview = theme.id;
     drawAppearance();
   }));
+  app.querySelectorAll("[data-reward-jump]").forEach(button => button.onclick = () => {
+    const target = document.getElementById(button.dataset.rewardJump);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:"start"});
+  });
+  const badgeFilter = app.querySelector("[data-badge-filter]");
+  badgeFilter?.addEventListener("change", () => {
+    let count = 0;
+    for (const card of app.querySelectorAll("[data-badge-status]")) {
+      card.hidden = badgeFilter.value !== "all" && badgeFilter.value !== card.dataset.badgeStatus;
+      if (!card.hidden) count++;
+    }
+    for (const group of app.querySelectorAll("[data-badge-family]")) group.hidden = !group.querySelector("[data-badge-status]:not([hidden])");
+    const teaser = app.querySelector("[data-secret-teaser]");
+    if (teaser) teaser.hidden = badgeFilter.value === "earned";
+    app.querySelector("[data-badge-empty]").hidden = count !== 0 || Boolean(teaser && !teaser.hidden);
+  });
   app.querySelector("[data-theme-select]")?.addEventListener("change",async event=>{
     const theme=themeRewards.find(t=>t.id===event.currentTarget.value);
-    if(!theme||theme.level>levelFor(state.xp.total).level)return;
-    state.preferences.theme=theme.id;applyAppearance(state.preferences);await persist();
+    if(!theme||!themeAvailable(theme,state)||theme.id===state.preferences.theme)return;
+    state.preferences.theme=theme.id;trackTheme(theme.id);applyAppearance(state.preferences);await persist();
   });
   document.querySelectorAll("[data-theme-setting]").forEach(input => input.addEventListener("change", async () => {
     const theme = themeRewards.find(item => item.id === input.value);
-    if (!theme || levelFor(state.xp.total).level < theme.level) return;
-    state.preferences.theme = theme.id; await persist(); render(); celebrate(`${tr("app.ambiance_1_activee", theme.name)}`);
+    if (!theme || !themeAvailable(theme,state) || theme.id === state.preferences.theme) return;
+    state.preferences.theme = theme.id; trackTheme(theme.id); await persist(); render(); celebrate(`${tr("app.ambiance_1_activee", theme.name)}`);
   }));
   document.querySelector("#resonance-image-input")?.addEventListener("change", event => track(addResonanceImages(event)));
   document.querySelector("#weekly-objective-form")?.addEventListener("submit", saveWeeklyObjective);
@@ -330,7 +376,9 @@ function bindScheduleDragInteractions() {
 function bindModalInteractions() {
   modalRoot.querySelector("#avatar-form")?.addEventListener("submit",async event=>{
     event.preventDefault();
-    state.profile.avatar=avatarFor({profile:{avatar:new FormData(event.currentTarget).get("avatar")}});
+    const avatar = avatarFor({profile:{avatar:new FormData(event.currentTarget).get("avatar")}});
+    if (avatar !== avatarFor(state)) recordAchievementEvent(state, "personnalisation");
+    state.profile.avatar=avatar;
     await persist();closeModal();render();app.querySelector('[data-action="avatar"]')?.focus({preventScroll:true});
   });
   bindSymbolPicker(modalRoot);
@@ -446,11 +494,11 @@ async function handleAction(action, data = {}) {
     if (image) return showModal(modal(tr("app.ce_qui_resonne"), `<div class="vision-lightbox"><img src="${escapeHTML(image.dataUrl)}" alt="${escapeHTML(image.name || tr("app.image_liee_a_ma_vision"))}"></div>`));
   }
   if (action === "edit-guides") return showModal(visionForm(state, "guides"));
-  if (action === "decision") return showModal(decisionForm(state));
+  if (action === "decision") { trackAchievement("outil"); return showModal(decisionForm(state)); }
   if (action === "retro") return showModal(retroForm(state, data.week || ""));
   if (action === "split-action") return splitAction();
-  if (action === "breathing") return startBreathing();
-  if (action === "past-wins") return showPastWins();
+  if (action === "breathing") { trackAchievement("outil"); return startBreathing(); }
+  if (action === "past-wins") { trackAchievement("outil"); trackAchievement("livre"); return showPastWins(); }
   if (action === "export") return exportData();
   if (action === "import") return importData();
   if (action === "reset") return resetData();
@@ -925,6 +973,7 @@ function showPastWins() {
 }
 
 function exportData() {
+  if (!rewardAccess.active() && recordAchievementEvent(state, "export")) track(persist());
   const blob = new Blob([JSON.stringify(exportObject(state), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `un-pas-apres-lautre-${todayISO()}.json`; a.click(); URL.revokeObjectURL(url); toast(tr("app.ta_sauvegarde_est_prete"), "⬇");
 }
@@ -963,7 +1012,7 @@ async function confirmImport(merge) {
   pendingImport=null;
   try{checkRestore(next);await flushAll();await backupRecord(scope(),before);if(dropboxMode()){if(!dropboxConnected())throw Error(tr("app.reconnecte_dropbox_pour_creer_la_copie_de_securite"));await safetyCopy(before);}
     if(JSON.stringify(before)!==JSON.stringify(state))throw Error(tr("app.les_donnees_ont_change_recommence_l_import"));
-    await saveState(next);state=next;closeModal();navigate("home",true);toast(tr("app.sauvegarde_importee"),"⬆");
+    collectAchievements(next,{historical:true});await saveState(next);state=next;closeModal();navigate("home",true);toast(tr("app.sauvegarde_importee"),"⬆");
   }catch(e){alert(e.message);}
 }
 
@@ -1011,11 +1060,24 @@ window.addEventListener('storage', event => {
   veil.innerHTML = `<section><h2>${tr("app.le_compte_a_change_dans_une_autre_fenetre")}</h2><p>${tr("app.recharge_cette_fenetre_pour_continuer_avec_le_bon_compt")}</p><button class="button" data-copy>${tr("app.exporter")}</button><button class="button" data-reload>${tr("app.recharger")}</button></section>`;
   veil.querySelector('[data-copy]').onclick=exportData; veil.querySelector('[data-reload]').onclick=()=>location.reload(); document.body.append(veil);
 });
-guide=discovery({navigate,getState:()=>state,page:()=>page,canInstall:()=>!!installPrompt,install:installApp,review:()=>handleAction("retro",{}),hasDraft});
+const achievementNotice = document.createElement("div");
+achievementNotice.id = "achievement-notice";
+achievementNotice.setAttribute("role", "status");
+document.body.append(achievementNotice);
+if (dropboxConnected()) recordAchievementEvent(state, "dropbox");
+if (avatarFor(state) !== "👤" || state.preferences.theme !== "forest") recordAchievementEvent(state, "personnalisation");
+if (state.xp.events.some(event => event?.reason === "breathing")) recordAchievementEvent(state, "outil");
+collectAchievements(state, {historical:true});
+recordOpening(state);
+recordAchievementEvent(state, "ambiances", state.preferences.theme);
+recordAchievementEvent(state, "espaces", page.startsWith("identity/") ? "cible" : page);
+if (page === "wins") recordAchievementEvent(state, "livre");
+track(persist());
+guide=discovery({onAchievement:trackAchievement,navigate,getState:()=>state,page:()=>page,canInstall:()=>!!installPrompt,install:installApp,review:()=>handleAction("retro",{}),hasDraft});
 updates=initUpdates({hasDraft,flush:flushAll,enabled:()=>state.preferences.autoUpdates !== false,onStatus:()=>showUpdateStatus()});
 render();
 
-dropboxUI=await initDropboxUI({flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{await saveState(next);state=next;closeModal();render();}});
+dropboxUI=await initDropboxUI({onConnected:()=>trackAchievement("dropbox"),flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{collectAchievements(next,{historical:true});await saveState(next);state=next;closeModal();render();}});
 
 
 // Les relancements et raccourcis réutilisent la fenêtre sans perdre les saisies.

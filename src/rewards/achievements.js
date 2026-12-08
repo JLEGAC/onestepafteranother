@@ -1,0 +1,83 @@
+import config from "../data/recompenses.json" with { type: "json" };
+import { tr } from "../i18n.js";
+
+const eventTypes = new Set(["visite","lexique","dropbox","export","personnalisation","spirograph","outil","livre","bug","idee","ambiances","rosaces","espaces","definitions","heure","pause"]);
+const timestamp = value => typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value));
+export function normalizeAchievements(input) {
+  const events = {};
+  for (const key of eventTypes) {
+    if (Array.isArray(input?.events?.[key])) events[key] = [...new Set(input.events[key].filter(v => typeof v === "string" && v.length <= 100))].slice(0, 1000);
+  }
+  const earned = (Array.isArray(input?.earned) ? input.earned : []).filter(v => typeof v?.id === "string" && /^[a-z0-9-]{1,80}$/.test(v.id) && (v.at === null || timestamp(v.at))).slice(0, 2000);
+  return { events, earned: [...new Map(earned.map(v => [v.id, {id:v.id, at:v.at}])).values()], lastOpen: timestamp(input?.lastOpen) ? input.lastOpen : null };
+}
+
+export function recordAchievementEvent(state, type, value = "yes") {
+  if (!eventTypes.has(type)) return false;
+  const events = ((state.achievements ??= normalizeAchievements()).events[type] ??= []);
+  if (events.includes(value) || events.length >= 1000) return false;
+  events.push(value);
+  return true;
+}
+
+const mins = h => { const [hours, minutes] = h.split(":").map(Number); return hours * 60 + minutes; };
+const validTime = h => typeof h === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(h);
+export function recordOpening(state, now = new Date()) {
+  const data = state.achievements ??= normalizeAchievements();
+  const previous = data.lastOpen;
+  for (const [id, { condition: c, actif }] of Object.entries(config.badges)) {
+    if (actif === false || c.type !== "heure" || !validTime(c.debut) || !validTime(c.fin)) continue;
+    const time = now.getHours() * 60 + now.getMinutes();
+    const [start, end] = [mins(c.debut), mins(c.fin)];
+    if (start < end ? time >= start && time < end : time >= start || time < end) recordAchievementEvent(state, "heure", id);
+  }
+  const gap = previous ? (now - new Date(previous)) / 86400000 : 0;
+  if (gap >= 1) {
+    const known = Number(data.events.pause?.[0] || 0);
+    data.events.pause = [String(Math.max(known, Math.floor(gap)))];
+  }
+  data.lastOpen = now.toISOString();
+}
+
+function counts(state) {
+  const xpRefs = reason => (state.xp.events || []).filter(e => e?.reason === reason).map(e => e.key);
+  const cumulative = (reason, ids) => new Set([...xpRefs(reason), ...ids.map(id => reason + ":" + id)]).size;
+  return {
+    niveau: Math.floor(state.xp.total / 100) + 1,
+    identites: state.stones.length,
+    habitudes: state.habits.length,
+    actions: cumulative("action", state.actions.filter(a => a.status === "done").map(a => a.id)),
+    validations: Object.values(state.habitLogs).reduce((n, d) => n + Object.values(d || {}).filter(Boolean).length, 0),
+    caps: cumulative("retro", state.weeks.filter(w => w.retro).map(w => w.id)),
+    victoires: Math.max(xpRefs("victory").length + xpRefs("retro victory").length, Object.values(state.daily).reduce((n, d) => n + (d?.wins?.length || 0), 0)),
+    vision: Number(Boolean(state.profile.vision?.trim() || xpRefs("vision").length)),
+    "cap-prepare": Number(state.weeks.some(w => w.objective?.trim() || w.retro) || state.actions.some(a => a.weekId)),
+    planification: Number(state.actions.some(a => a.weekId && a.plannedDate))
+  };
+}
+
+export function achievementCards(state) {
+  const data = state.achievements;
+  const earned = new Map((data?.earned || []).map(x => [x.id,x]));
+  const measured = counts(state);
+  return Object.entries(config.badges).flatMap(([id, badge]) => {
+    const c = badge.condition;
+    if (badge.actif === false || !c) return [];
+    const events = data?.events?.[c.type] || [];
+    const target = c.type === "espaces" ? c.valeurs.length : c.nombre ?? 1;
+    const progress = c.type === "heure" ? Number(events.includes(id))
+      : c.type === "espaces" ? c.valeurs.filter(x => events.includes(x)).length
+      : c.type === "pause" ? Number(events[0] || 0)
+      : measured[c.type] ?? events.length;
+    return [{id, icon:badge.icone, family:badge.famille, tier:[1,2,3].includes(badge.rang) ? badge.rang : 0, secret:badge.secret === true, target, progress,
+      title:tr("rewards.badge." + id), description:tr("rewards.desc." + id, c.debut ?? target, c.fin),
+      unlocked:earned.has(id), date:earned.get(id)?.at, eligible:progress >= target}];
+  });
+}
+
+export function collectAchievements(state, { historical = false, now = new Date() } = {}) {
+  const earned = (state.achievements ??= normalizeAchievements()).earned;
+  const gained = achievementCards(state).filter(b => b.eligible && !b.unlocked);
+  for (const badge of gained) earned.push({ id:badge.id, at:historical ? null : now.toISOString() });
+  return gained;
+}

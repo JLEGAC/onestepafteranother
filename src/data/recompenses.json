@@ -1,0 +1,374 @@
+{
+  "ambiances": {
+    "forest": 1,
+    "dawn": 3,
+    "quiet-paper": 5,
+    "lavender": 7,
+    "night-grove": 10,
+    "blue-horizon": 15,
+    "soft-ink": 20
+  },
+  "experiences": {
+    "spirograph": 2
+  },
+  "badges": {
+    "niveau-1": {
+      "icone": "🗻",
+      "famille": "niveau",
+      "condition": {
+        "type": "niveau",
+        "nombre": 5
+      },
+      "rang": 1
+    },
+    "niveau-2": {
+      "icone": "🗻",
+      "famille": "niveau",
+      "condition": {
+        "type": "niveau",
+        "nombre": 10
+      },
+      "rang": 2
+    },
+    "niveau-3": {
+      "icone": "🗻",
+      "famille": "niveau",
+      "condition": {
+        "type": "niveau",
+        "nombre": 20
+      },
+      "rang": 3
+    },
+    "identites-1": {
+      "icone": "🎯",
+      "famille": "identites",
+      "condition": {
+        "type": "identites",
+        "nombre": 1
+      },
+      "rang": 1
+    },
+    "identites-2": {
+      "icone": "🎯",
+      "famille": "identites",
+      "condition": {
+        "type": "identites",
+        "nombre": 3
+      },
+      "rang": 2
+    },
+    "identites-3": {
+      "icone": "🎯",
+      "famille": "identites",
+      "condition": {
+        "type": "identites",
+        "nombre": 5
+      },
+      "rang": 3
+    },
+    "habitudes-1": {
+      "icone": "🌱",
+      "famille": "habitudes",
+      "condition": {
+        "type": "habitudes",
+        "nombre": 1
+      },
+      "rang": 1
+    },
+    "habitudes-2": {
+      "icone": "🌱",
+      "famille": "habitudes",
+      "condition": {
+        "type": "habitudes",
+        "nombre": 3
+      },
+      "rang": 2
+    },
+    "habitudes-3": {
+      "icone": "🌱",
+      "famille": "habitudes",
+      "condition": {
+        "type": "habitudes",
+        "nombre": 10
+      },
+      "rang": 3
+    },
+    "actions-1": {
+      "icone": "👣",
+      "famille": "actions",
+      "condition": {
+        "type": "actions",
+        "nombre": 10
+      },
+      "rang": 1
+    },
+    "actions-2": {
+      "icone": "👣",
+      "famille": "actions",
+      "condition": {
+        "type": "actions",
+        "nombre": 50
+      },
+      "rang": 2
+    },
+    "actions-3": {
+      "icone": "👣",
+      "famille": "actions",
+      "condition": {
+        "type": "actions",
+        "nombre": 100
+      },
+      "rang": 3
+    },
+    "validations-1": {
+      "icone": "🌿",
+      "famille": "validations",
+      "condition": {
+        "type": "validations",
+        "nombre": 10
+      },
+      "rang": 1
+    },
+    "validations-2": {
+      "icone": "🌿",
+      "famille": "validations",
+      "condition": {
+        "type": "validations",
+        "nombre": 50
+      },
+      "rang": 2
+    },
+    "validations-3": {
+      "icone": "🌿",
+      "famille": "validations",
+      "condition": {
+        "type": "validations",
+        "nombre": 100
+      },
+      "rang": 3
+    },
+    "caps-1": {
+      "icone": "🗓️",
+      "famille": "caps",
+      "condition": {
+        "type": "caps",
+        "nombre": 4
+      },
+      "rang": 1
+    },
+    "caps-2": {
+      "icone": "🗓️",
+      "famille": "caps",
+      "condition": {
+        "type": "caps",
+        "nombre": 12
+      },
+      "rang": 2
+    },
+    "victoires-1": {
+      "icone": "🏆",
+      "famille": "victoires",
+      "condition": {
+        "type": "victoires",
+        "nombre": 1
+      },
+      "rang": 1
+    },
+    "victoires-2": {
+      "icone": "🏆",
+      "famille": "victoires",
+      "condition": {
+        "type": "victoires",
+        "nombre": 10
+      },
+      "rang": 2
+    },
+    "victoires-3": {
+      "icone": "🏆",
+      "famille": "victoires",
+      "condition": {
+        "type": "victoires",
+        "nombre": 50
+      },
+      "rang": 3
+    },
+    "vision": {
+      "icone": "🧭",
+      "famille": "decouverte",
+      "condition": {
+        "type": "vision",
+        "nombre": 1
+      }
+    },
+    "cap-prepare": {
+      "icone": "🗓️",
+      "famille": "decouverte",
+      "condition": {
+        "type": "cap-prepare",
+        "nombre": 1
+      }
+    },
+    "planification": {
+      "icone": "📌",
+      "famille": "decouverte",
+      "condition": {
+        "type": "planification",
+        "nombre": 1
+      }
+    },
+    "visite": {
+      "icone": "🧭",
+      "famille": "decouverte",
+      "condition": {
+        "type": "visite",
+        "nombre": 1
+      }
+    },
+    "lexique": {
+      "icone": "📖",
+      "famille": "decouverte",
+      "condition": {
+        "type": "lexique",
+        "nombre": 1
+      }
+    },
+    "dropbox": {
+      "icone": "☁️",
+      "famille": "decouverte",
+      "condition": {
+        "type": "dropbox",
+        "nombre": 1
+      }
+    },
+    "export": {
+      "icone": "💾",
+      "famille": "decouverte",
+      "condition": {
+        "type": "export",
+        "nombre": 1
+      }
+    },
+    "personnalisation": {
+      "icone": "🎨",
+      "famille": "decouverte",
+      "condition": {
+        "type": "personnalisation",
+        "nombre": 1
+      }
+    },
+    "spirograph": {
+      "icone": "✨",
+      "famille": "decouverte",
+      "condition": {
+        "type": "spirograph",
+        "nombre": 1
+      }
+    },
+    "outil": {
+      "icone": "🧰",
+      "famille": "decouverte",
+      "condition": {
+        "type": "outil",
+        "nombre": 1
+      }
+    },
+    "livre": {
+      "icone": "📔",
+      "famille": "decouverte",
+      "condition": {
+        "type": "livre",
+        "nombre": 1
+      }
+    },
+    "bug": {
+      "icone": "🐞",
+      "famille": "decouverte",
+      "condition": {
+        "type": "bug",
+        "nombre": 1
+      }
+    },
+    "idee": {
+      "icone": "💡",
+      "famille": "decouverte",
+      "condition": {
+        "type": "idee",
+        "nombre": 1
+      }
+    },
+    "curiosite-nocturne": {
+      "icone": "🦉",
+      "famille": "secrets",
+      "condition": {
+        "type": "heure",
+        "debut": "22:00",
+        "fin": "05:00"
+      },
+      "secret": true
+    },
+    "nouveau-jour": {
+      "icone": "🌅",
+      "famille": "secrets",
+      "condition": {
+        "type": "heure",
+        "debut": "05:00",
+        "fin": "08:00"
+      },
+      "secret": true
+    },
+    "palette-curieuse": {
+      "icone": "🎨",
+      "famille": "secrets",
+      "condition": {
+        "type": "ambiances",
+        "nombre": 4
+      },
+      "secret": true
+    },
+    "jardin-secret": {
+      "icone": "🌼",
+      "famille": "secrets",
+      "condition": {
+        "type": "rosaces",
+        "nombre": 5
+      },
+      "secret": true
+    },
+    "tour-horizon": {
+      "icone": "🧭",
+      "famille": "secrets",
+      "condition": {
+        "type": "espaces",
+        "valeurs": [
+          "home",
+          "vision",
+          "cible",
+          "week",
+          "habits",
+          "tools",
+          "wins",
+          "rewards"
+        ]
+      },
+      "secret": true
+    },
+    "mot-apres-mot": {
+      "icone": "📚",
+      "famille": "secrets",
+      "condition": {
+        "type": "definitions",
+        "nombre": 5
+      },
+      "secret": true
+    },
+    "a-mon-rythme": {
+      "icone": "🐢",
+      "famille": "secrets",
+      "condition": {
+        "type": "pause",
+        "nombre": 7
+      },
+      "secret": true
+    }
+  }
+}

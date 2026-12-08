@@ -1,3 +1,4 @@
+import { normalizeAchievements } from "./rewards/achievements.js";
 import { validateBackupData } from "./backup-validation.js";
 import { tr } from "./i18n.js";
 import { migrateIdentities } from "./identity.js";
@@ -45,6 +46,7 @@ export function createInitialState() {
     habitLogs: {},
     challenges: [],
     capsules: [],
+    achievements: normalizeAchievements(),
     xp: { total: 0, events: [] },
     preferences: { autoUpdates: true, sound: false, reducedMotion: false, gentleReminders: true, theme: "forest", darkMode: false },
     reserveOrder: [],
@@ -89,6 +91,7 @@ export function normalizeState(input) {
   state.challenges = Array.isArray(input.challenges) ? input.challenges : [];
   state.capsules = Array.isArray(input.capsules) ? input.capsules : [];
   state.tools = Array.isArray(input.tools) ? input.tools : [];
+  state.achievements = normalizeAchievements(input.achievements);
   state.preferences = { ...base.preferences, ...(input.preferences || {}) };
   state.reserveOrder = Array.isArray(input.reserveOrder) ? input.reserveOrder : [];
   const stepIds = new Set(state.steps.map(step => step.id));
