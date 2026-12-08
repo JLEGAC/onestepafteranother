@@ -64,3 +64,13 @@ test("JSON export can be validated and restored", () => {
   assert.equal(restored.actions[0].title, "Un pas");
   assert.throws(() => validateImport({ app: "wrong", data: {} }));
 });
+
+test("backup rejects non numeric totals and malformed collections before rendering", () => {
+  const snapshot = () => exportObject(createInitialState());
+  for (const bad of [null, [], "120", -1, 1.5]) {
+    const input=snapshot();input.data.xp.total=bad;
+    assert.throws(()=>validateImport(input));
+  }
+  const input=snapshot();input.data.actions=[{id:"duplicate"},{id:"duplicate"}];
+  assert.throws(()=>validateImport(input));
+});

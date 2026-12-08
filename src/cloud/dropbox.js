@@ -1,3 +1,4 @@
+import { MAX_BACKUP_BYTES } from "../backup-validation.js";
 import { tr } from "../i18n.js";
 import { equal } from "./model.js";
 import { cloudConfig } from './config.js';
@@ -68,7 +69,16 @@ async function download(path) {
   const response=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:`Bearer ${bearer}`,'Dropbox-API-Arg':JSON.stringify({path})}});
   if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error_summary||`${tr("dropbox.erreur_dropbox_1", response.status)}`);}
   // files/download returns the file bytes as the response body, not a JSON API envelope.
-  return response.text();
+  if (!response.body) return response.text();
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let length = 0, result = "";
+  while(true) {
+    const {value, done} = await reader.read();
+    if (done) return result + decoder.decode();
+    length += value.byteLength;
+    if (length > MAX_BACKUP_BYTES) { await reader.cancel(); throw Error(tr("audit.largeBackup")); }
+    result += decoder.decode(value,{stream:true});
+  }
 }
 const notFound=e=>/path\/not_found/.test(e.message);
 const weekly=/^pas-a-pas\.(\d{4}-\d{2}-\d{2})T\d{2}-\d{2}-\d{2}\.bak\.json$/i;

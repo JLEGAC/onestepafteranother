@@ -197,3 +197,50 @@ html[data-mode="light"] .action-card h3{color:var(--ink)}
 html[data-mode="dark"] :is(.eyebrow,.stone-label,.progress-label,.slot-empty){color:#b4c6bc}
 html[data-mode="dark"] :is(.block-button,.danger-link){color:#efb69a}
 html[data-mode="dark"] :is(.effort-chip,.word-1){background:#423827;color:#f8d49b}
+
+dialog.modal-backdrop[open]{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:var(--ink)}
+dialog.modal-backdrop:not([open]){display:none}
+.tool-points{color:var(--ink)}
+html{scroll-padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
+#page-content:focus{outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important}}
+.journey-home{margin:0 0 1rem}
+.journey-home h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:.1rem 0 .45rem}
+.journey-buttons{display:flex;flex-wrap:wrap;gap:.45rem}
+.journey-buttons button{min-height:44px}
+.identity-picker{display:none}
+.board-column .identity-intro{margin:0}
+.board-column .identity-intro h2 button{font-size:1.04rem}
+.bottom-nav [data-page="more"]{display:none}
+#journey-results,#journey-count{padding-inline-start:0}
+#journey-results li{list-style:none;margin:.5rem 0}
+#journey-query{display:block;width:100%;margin-top:.45rem}
+@media(max-width:680px){
+  .identity-picker{display:grid;gap:.4rem;padding-block:.4rem}
+  .identity-board{grid-auto-columns:100%;position:relative}
+  .bottom-nav [data-page="more"]{display:flex}
+  .bottom-nav :is([data-page="tools"],[data-page="reserve"]){display:none}
+  .bottom-nav .nav-item{min-height:44px}
+}
+
+/* Quatre ambiances pensées pour les cartes, la lecture et les actions. */
+:root[data-theme="night-grove"][data-mode]{--ink:#eff5e9;--muted:#c0ccbb;--paper:#16241f;--white:#23362d;--green:#acd5ad;--green-2:#b8d7a9;--green-pale:#314c3b;--line:#4c6254}
+:root[data-theme="quiet-paper"][data-mode="light"]{--ink:#392f25;--muted:#655747;--paper:#f9f2e7;--white:#fffaf2;--green:#653f2d;--green-2:#825137;--green-pale:#f1e4d2;--line:#dac8b3}
+:root[data-theme="blue-horizon"][data-mode="light"]{--ink:#20294a;--muted:#495477;--paper:#eff2fa;--white:#fafbff;--green:#314986;--green-2:#42569a;--green-pale:#e0e7f8;--line:#bdc9e6}
+:root[data-theme="soft-ink"][data-mode]{--ink:#f4f1ed;--muted:#cbc5c0;--paper:#1f1f22;--white:#303035;--green:#e2c7a6;--green-2:#f0d7b6;--green-pale:#433e3c;--line:#605957}
+:root[data-theme="quiet-paper"][data-mode="dark"]{--paper:#29221b;--white:#372d24;--ink:#fff5e4;--muted:#dccab5;--green:#f0c39b;--green-pale:#4e3d30;--line:#655040}
+:root[data-theme="blue-horizon"][data-mode="dark"]{--paper:#171d33;--white:#25304d;--ink:#f0f3ff;--muted:#c3cae4;--green:#b7c8ff;--green-pale:#35436a;--line:#4d5e85}
+:root[data-theme]:is([data-theme="night-grove"],[data-theme="quiet-paper"],[data-theme="blue-horizon"],[data-theme="soft-ink"]) :is(.checkin-card,.action-card,.bottom-nav,.week-progress,.identity-pillar,.identity-step,.settings-card){background:var(--white);border-color:var(--line)}
+:root[data-theme]:is([data-theme="night-grove"],[data-theme="quiet-paper"],[data-theme="blue-horizon"],[data-theme="soft-ink"]) :is(.button-primary,.round-add){background:var(--green);color:var(--paper)}
+:root[data-theme]:is([data-theme="night-grove"],[data-theme="quiet-paper"],[data-theme="blue-horizon"],[data-theme="soft-ink"]) :is(.nav-item.active,.button-soft,.vision-strip){background:var(--green-pale);color:var(--ink)}
+.theme-night-grove{background:#23362d;color:#dcf6cf}
+.theme-quiet-paper{background:#f1e4d2;color:#653f2d}
+.theme-blue-horizon{background:#314986;color:#f0f3ff}
+.theme-soft-ink{background:#303035;color:#f0d7b6}
+.bottom-nav [data-page="more"]{display:flex}
+:where(.journey-home,.identity-picker,#journey-results,.modal-card) :is(button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
+:root:is([data-theme="night-grove"],[data-theme="soft-ink"]) .button-primary{color:#17211b;background:#c4dfbe}
+:root[data-theme="soft-ink"] .button-primary{color:#201f24;background:#e6cdae}
+:root:is([data-theme="night-grove"],[data-theme="soft-ink"]) .button-soft{background:var(--green-pale);color:var(--ink)}

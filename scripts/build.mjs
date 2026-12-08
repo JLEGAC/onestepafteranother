@@ -11,6 +11,11 @@ async function collect(dir){for(const e of await readdir(dir,{withFileTypes:true
 await collect('src');
 try { await collect('screenshots'); } catch {}
 for(const name of await readdir('.'))if(/\.(png|svg|css)$/.test(name)||name==='manifest.json'||['presentation.html','confidentialite.html'].includes(name))all.push(name);
+function withPolicy(html) {
+ const hashes=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([,body])=>"'sha256-"+createHash("sha256").update(body).digest("base64")+"'");
+ const policy=["default-src 'self'","script-src 'self' "+hashes.join(" "),"style-src 'self' 'unsafe-inline'","img-src 'self' data: blob:","connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com","object-src 'none'","base-uri 'none'","form-action 'self'"].join("; ");
+ return html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+}
 const virtual=new Map();
 const bundled=await build({entryPoints:['src/app.js'],bundle:true,format:'esm',target:'es2022',platform:'browser',external:['node:*'],define:{__PACKED_LOCALES__:'true'},minify:true,write:false});
 virtual.set('src/app.js',Buffer.from(bundled.outputFiles[0].contents));
@@ -24,10 +29,13 @@ for(const [lang,meta] of Object.entries(registry)){
   const file=name+'.'+lang+'.html';virtual.set(file,Buffer.from(publicPage(await readFile(name+'.html','utf8'),name,lang,messages)));all.push(file);
  }
 }
-const bytes=f=>virtual.get(f)??readFile(f);
+const bytes=async f=>{
+ const value=virtual.get(f)??await readFile(f);
+ return f.endsWith('.html')?Buffer.from(withPolicy(value.toString())):value;
+};
 const hash=createHash('sha256');
 for(const f of all.sort())hash.update(f).update(await bytes(f));
-hash.update(await readFile('index.html')).update(await readFile('sw.js'));
+hash.update(await readFile('index.html')).update(await readFile('sw.js')).update(await readFile('scripts/build.mjs'));
 const release=hash.digest('hex').slice(0,16), base=`releases/${release}`;
 await rm('_site',{recursive:true,force:true});await mkdir(`_site/${base}`,{recursive:true});
 const files=[];
@@ -35,6 +43,7 @@ for(const f of all){const data=await bytes(f);await mkdir(path.dirname(`_site/${
 let html=await readFile('index.html','utf8');
 const awaitedCSS=(await readFile("styles.css","utf8")).replaceAll("./src/fonts/",base+"/src/fonts/");
 html=html.replace('<link rel="stylesheet" href="styles.css" />',()=>'<style>'+(awaitedCSS)+'</style>').replace('src="src/app.js"',`src="${base}/src/app.js"`);
+html=withPolicy(html);
 await writeFile('_site/index.html',html);await writeFile(`_site/${base}/index.html`,html);
 files.push({url:`./${base}/index.html`,integrity:'sha256-'+createHash('sha256').update(html).digest('base64')});
 for(const f of all.filter(f=>!f.includes('/')||f.startsWith('screenshots/'))){await mkdir(path.dirname(`_site/${f}`),{recursive:true});await writeFile(`_site/${f}`,await bytes(f));}

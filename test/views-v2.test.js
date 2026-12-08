@@ -37,7 +37,7 @@ test("weekly cap omits review and reserve sections while the review form remains
 test("new navigation and dashboard follow the requested screen order", () => {
   const state = createInitialState();
   const shell = appShell(state, "home");
-  for (const label of ["Accueil", "Vision", "Identités", "Cap Hebdo", "Outils", "Réserve"]) assert.ok(shell.includes(label));
+  for (const label of ["Accueil", "Vision", "Identités", "Cap Hebdo", "Habitudes", "Plus"]) assert.ok(shell.includes(label));
   assert.equal(shell.includes("Cible"), false);
   assert.ok(shell.includes("./logo.svg"));
   const home = renderPage(state, "home");
@@ -114,7 +114,7 @@ test("Vision has resonance images; weekly cap, history, and accessible planning 
   const reserve = renderPage(state, "reserve");
   assert.ok(reserve.includes("<h1>Réserve</h1>"));
   assert.ok(reserve.includes("Action réservée"));
-  assert.equal(reserve.includes("Tâche non planifiée"), false);
+  assert.equal(reserve.includes("Tâche non planifiée"), true);
   const week = getCurrentWeek(state);
   week.objective = "Un cap libre";
   assert.ok(weeklyObjectiveForm(state).includes("Un cap libre"));

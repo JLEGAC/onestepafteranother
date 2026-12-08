@@ -81,3 +81,9 @@ Un push sur `main` ou un lancement manuel démarre trois jobs indépendants : co
 ## Vie du projet
 
 [Code de conduite](CODE_OF_CONDUCT.md) · [Sécurité](SECURITY.md) · [Conditions de réutilisation](LICENSE.md)
+
+## Interface
+
+Depuis **Accueil**, « Noter un petit pas » permet de garder ou planifier une action avant de lui attribuer une identité. **Plus** regroupe la réserve, les outils, la recherche et les archives. Sous **Profil → Ambiance**, Sous-bois nocturne et Encre douce sont sombres ; Papier doux et Horizon bleu suivent le réglage clair ou sombre.
+
+Voir [le protocole de validation produit et mobile](docs/VALIDATION_PRODUIT.md).

@@ -70,8 +70,4 @@ export function badgesFor(state) {
   return badgeCatalog.map(({ test, ...badge }) => ({ ...badge, unlocked: test(state) }));
 }
 
-export const themeRewards = [
-  { id: "forest", name: tr("gamification.forest"), level: 1 },
-  { id: "dawn", name: tr("gamification.dawn"), level: 3 },
-  { id: "lavender", name: tr("gamification.lavender"), level: 5 }
-];
+export {themeRewards} from "./appearance.js";

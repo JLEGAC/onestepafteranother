@@ -1,3 +1,7 @@
+import {applyAppearance} from "./appearance.js";
+import { quickCapture, resumeForm, bindSearch, previousActions } from "./journey.js";
+import { modalController } from "./ui/modal-focus.js";
+import { MAX_BACKUP_BYTES } from "./backup-validation.js";
 import { setPreference, tr, formatLocale } from "./i18n.js";
 import { mergeSnapshots,checkRestore } from "./cloud/restore.js";
 import { dropboxConnected,dropboxMode,safetyCopy } from "./cloud/dropbox.js";
@@ -37,14 +41,14 @@ let pendingDecisionProposal = "";
 
 const app = document.querySelector("#app");
 const modalRoot = document.querySelector("#modal-root");
+const sheet = modalController(modalRoot,closeModal);
 const toastRoot = document.querySelector("#toast-root");
 
 function render() {
-  document.documentElement.dataset.theme = state.preferences.theme || "forest";
-  document.documentElement.dataset.mode = state.preferences.darkMode ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", state.preferences.darkMode ? "#151b19" : "#f7f5ef");
-  const boardX=app.querySelector(".identity-board")?.scrollLeft || 0;
-  try{localStorage.setItem("upa-appearance",state.preferences.darkMode?"dark":"light");}catch{}
+  applyAppearance(state.preferences);
+  const oldBoard=app.querySelector(".identity-board");
+  const boardX=oldBoard?.scrollLeft || 0;
+  const previousIdentity=app.querySelector("[data-identity-select]")?.value;
   app.innerHTML = appShell(state, page);
   if (installPrompt && page === "home" && !window.matchMedia("(display-mode: standalone)").matches) {
     const banner = document.createElement("div");
@@ -55,6 +59,25 @@ function render() {
   document.querySelectorAll("[data-disclosure]").forEach(el=>{if(disclosures.has(el.dataset.disclosure))el.open=disclosures.get(el.dataset.disclosure);});
   const board=app.querySelector(".identity-board"); if(board)board.scrollLeft=boardX;
   app.querySelectorAll("[data-pillar-filter]").forEach(el=>el.onchange=()=>{setPillarFilter(el.dataset.pillarFilter,el.value); render(); Array.from(app.querySelectorAll("[data-pillar-filter]")).find(x=>x.dataset.pillarFilter===el.dataset.pillarFilter)?.focus();});
+  bindSearch(app,state);
+  app.querySelector("#journey-results")?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-search-id]"); if(!button)return;
+    const id=button.dataset.searchId;
+    if(button.dataset.searchKind==="action")return handleAction("edit-action",{id});
+    const goal=state.goals.find(x=>x.id===id),pillar=state.pillars.find(x=>x.id===goal?.pillarId);
+    if(pillar){setPillarFilter(pillar.stoneId,"");disclosures.set(pillar.id,true);disclosures.set(id,true);navigate("identity/"+encodeURIComponent(pillar.stoneId));const target=[...app.querySelectorAll("details.board-goal")].find(x=>x.dataset.disclosure===id)?.querySelector("summary");target?.focus();target?.scrollIntoView({block:"center"});}
+  });
+  const switcher=app.querySelector("[data-identity-select]");
+  if(switcher && previousIdentity && [...switcher.options].some(o=>o.value===previousIdentity))switcher.value=previousIdentity;
+  if(switcher && board){
+    const offsets=()=>Array.from(board.children,c=>c.offsetLeft-board.firstElementChild.offsetLeft);
+    switcher.onchange=()=>board.scrollTo({left:offsets()[switcher.selectedIndex]||0,behavior:"instant"});
+    board.addEventListener("scroll",()=>{
+      let distance=Infinity, nearest=0;
+      offsets().forEach((left,index)=>{const d=Math.abs(board.scrollLeft-left);if(d<distance){nearest=index;distance=d;}});
+      switcher.selectedIndex=nearest;
+    },{passive:true});
+  }
   bindPageInteractions();
   showUpdateStatus();
 
@@ -64,20 +87,20 @@ function render() {
 
 function navigate(next, replace = false) {
   page = next;
+  if(location.hash===`#${next}`)replace=true;
   const url = `#${next}`;
   if (replace) history.replaceState({ page }, "", url); else history.pushState({ page }, "", url);
   render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "instant" });
+  document.querySelector("#page-content")?.focus({preventScroll:true});
 }
 
 function showModal(html) {
-  modalRoot.innerHTML = html;
-  const dialog = modalRoot.querySelector(".modal-card");
-  dialog?.focus?.();
+  sheet.show(html);
   bindModalInteractions();
 }
 
-function closeModal() { modalRoot.innerHTML = ""; pendingAction = null; }
+function closeModal() { sheet.close(); pendingAction = null; }
 
 function toast(message, emoji = "✨") {
   toastRoot.innerHTML = `<div class="toast"><span>${emoji}</span>${message}</div>`;
@@ -181,6 +204,11 @@ function bindPageInteractions() {
     if (input.dataset.setting === "darkMode") { render(); return; }
     toast(input.checked ? tr("app.preference_activee") : tr("app.preference_desactivee"));
   }));
+  app.querySelector("[data-theme-select]")?.addEventListener("change",async event=>{
+    const theme=themeRewards.find(t=>t.id===event.currentTarget.value);
+    if(!theme||theme.level>levelFor(state.xp.total).level)return;
+    state.preferences.theme=theme.id;applyAppearance(state.preferences);await persist();
+  });
   document.querySelectorAll("[data-theme-setting]").forEach(input => input.addEventListener("change", async () => {
     const theme = themeRewards.find(item => item.id === input.value);
     if (!theme || levelFor(state.xp.total).level < theme.level) return;
@@ -251,11 +279,24 @@ function bindScheduleDragInteractions() {
     if (target) await scheduleActionInSlot(drag.id, target.dataset.date, target.dataset.slot);
   };
   document.addEventListener("pointerup", finishDrag);
-  document.addEventListener("pointercancel", finishDrag);
+  document.addEventListener("pointercancel", event=>{
+    if(schedulePointerDrag?.pointerId!==event.pointerId)return;
+    schedulePointerDrag=null;
+    document.body.classList.remove("schedule-dragging");
+    for(const slot of document.querySelectorAll("[data-week-slot]"))slot.classList.remove("is-drop-target","is-drop-blocked");
+  });
 }
 
 function bindModalInteractions() {
   bindSymbolPicker(modalRoot);
+  modalRoot.querySelector("#quick-action")?.addEventListener("submit", async event=>{
+    event.preventDefault();
+    const title=new FormData(event.currentTarget).get("title").trim(); if(!title)return;
+    const action={id:newId("action"),title,status:"unassigned",effort:"S",stoneId:"",stepId:"",weekId:"",plannedDate:"",slot:""};
+    state.actions.unshift(action); await persist();
+    if(event.submitter?.value==="plan")openSchedule(action);
+    else {closeModal();render();toast(tr("audit.captured"));}
+  });
   modalRoot.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", () => handleAction(button.dataset.action, button.dataset)));
   const backdrop = modalRoot.querySelector(".modal-backdrop");
   const card = modalRoot.querySelector(".modal-card");
@@ -300,6 +341,20 @@ function bindModalInteractions() {
 }
 
 async function handleAction(action, data = {}) {
+  if (action === "quick-action") return showModal(quickCapture());
+  if (action === "resume-week") return showModal(resumeForm(state));
+  if (action === "archive-item") {
+    if(!["stones","pillars","goals"].includes(data.kind))return;
+    const item=state[data.kind].find(x=>x.id===data.id);if(!item)return;
+    if(item.archivedAt)delete item.archivedAt;else item.archivedAt=todayISO();
+    await persist();render();return;
+  }
+  if (action === "resume-reserve" || action === "resume-drop"){
+    const record=previousActions(state).find(x=>x.id===data.id);if(!record)return;
+    const next={...state,actions:state.actions.map(x=>x.id===record.id?{...x,status:action==="resume-drop"?"abandoned":(x.stoneId?"reserve":"unassigned"),weekId:"",plannedDate:"",slot:""}:x)};
+    const error=editError(state,next);if(error)return formError(error);
+    state=next;await persist();render();showModal(resumeForm(state));return;
+  }
   if (action === "close-modal") return closeModal();
   if (action === "new-action") return showModal(actionForm(state, null, data.stone || "", data.step || ""));
   if (action === "edit-action") return showModal(actionForm(state, state.actions.find(item => item.id === data.id)));
@@ -543,7 +598,6 @@ function openSchedule(action) {
 }
 async function planAction(id) {
   const action=state.actions.find(a=>a.id===id);if(!action)return;
-  if(!action.stoneId){toast(tr("app.rattache_d_abord_cette_action_a_une_identite"),'🎯');return;}
   openSchedule(action);
 }
 async function planToday(id) {
@@ -592,7 +646,6 @@ async function saveActionForm(event) {
     if (!step) { toast(tr("app.cette_etape_n_existe_plus_choisis_une_identite_ou_une_a"), "🎯"); return; }
     stoneId = step.stoneId;
   }
-  if (inWeek && !stoneId) { toast(tr("app.rattache_cette_action_a_une_identite_avant_de_l_embarqu"), "🎯"); form.elements.stoneId.focus(); return; }
   const slot = fd.get("slot") || "";
   const plannedDate = fd.get("plannedDate") || "";
   if (inWeek && slot && !plannedDate) { toast(tr("app.choisis_un_jour_pour_placer_ce_focus_dans_ta_journee"), "📅"); return; }
@@ -672,7 +725,7 @@ async function deleteStep(id) {
 }
 
 async function moveReserveAction(id, delta) {
-  const list = state.actions.filter(action => action.status === "reserve");
+  const list = state.actions.filter(action => ["reserve","unassigned"].includes(action.status));
   const order = (state.reserveOrder || []).filter(item => list.some(action => action.id === item));
   for (const action of list) if (!order.includes(action.id)) order.push(action.id);
   const index = order.indexOf(id); const target = index + delta;
@@ -837,11 +890,12 @@ function importData() {
   input.addEventListener("change", async () => {
     const file = input.files?.[0]; if (!file) return;
     try {
-      pendingImport = validateImport(JSON.parse(await file.text()));
+      if (file.size > MAX_BACKUP_BYTES) throw Error(tr("audit.largeBackup"));
+      pendingImport = checkRestore(validateImport(JSON.parse(await file.text())));
       const stoneCount = pendingImport.stones.length;
       const actionCount = pendingImport.actions.length;
       const xpCount = pendingImport.xp.total;
-      showModal(modal(tr("app.verifier_la_sauvegarde"), `<div class="import-preview"><span class="import-icon">⬆</span><p>${tr("app.cette_sauvegarde_contient")}</p><ul><li><b>${stoneCount}</b> ${tr("app.identite_s")}</li><li><b>${actionCount}</b> ${tr("app.micro_action_s")}</li><li><b>${xpCount}</b> ${tr("app.xp")}</li></ul><p class="warning-copy">${tr("app.cet_appareil_contient_1_identite_s_et_2_micro_action_s", state.stones.length, state.actions.length)}</p></div>`, `<button class="button button-outline" data-action="close-modal">${tr("app.annuler")}</button><button class="button button-primary" data-action="confirm-import">${tr("app.remplacer_et_importer")}</button><button class="button button-outline" data-action="merge-import">${tr("app.fusionner")}</button>`));
+      showModal(modal(tr("app.verifier_la_sauvegarde"), `<div class="import-preview"><span class="import-icon">⬆</span><p>${tr("app.cette_sauvegarde_contient")}</p><ul><li><b>${stoneCount}</b> ${tr("app.identite_s")}</li><li><b>${actionCount}</b> ${tr("app.micro_action_s")}</li><li><b>${escapeHTML(xpCount)}</b> ${tr("app.xp")}</li></ul><p class="warning-copy">${tr("app.cet_appareil_contient_1_identite_s_et_2_micro_action_s", state.stones.length, state.actions.length)}</p></div>`, `<button class="button button-outline" data-action="close-modal">${tr("app.annuler")}</button><button class="button button-primary" data-action="confirm-import">${tr("app.remplacer_et_importer")}</button><button class="button button-outline" data-action="merge-import">${tr("app.fusionner")}</button>`));
     } catch (error) { alert(error.message || tr("app.impossible_de_lire_cette_sauvegarde")); }
   });
   input.click();
@@ -855,7 +909,7 @@ async function confirmImport(merge) {
     if(preview.conflicts.length){const side=prompt(`${tr("app.valeurs_differentes")} `+preview.conflicts.slice(0,12).join(', ')+tr("app.importPriority"),'1');if(!['1','2'].includes(side))return;if(side==='2')next=mergeSnapshots(before,source,'remote').data;}}
   if(!confirm(`${tr("app.appliquer")} `+(merge?tr("app.la_fusion"):tr("app.le_remplacement"))+` ${tr("app.resultat")} `+next.stones.length+` ${tr("app.identite_s_2")} `+next.actions.length+' micro-action(s).'))return;
   pendingImport=null;
-  try{if(merge)checkRestore(next);await flushAll();await backupRecord(scope(),before);if(dropboxMode()){if(!dropboxConnected())throw Error(tr("app.reconnecte_dropbox_pour_creer_la_copie_de_securite"));await safetyCopy(before);}
+  try{checkRestore(next);await flushAll();await backupRecord(scope(),before);if(dropboxMode()){if(!dropboxConnected())throw Error(tr("app.reconnecte_dropbox_pour_creer_la_copie_de_securite"));await safetyCopy(before);}
     if(JSON.stringify(before)!==JSON.stringify(state))throw Error(tr("app.les_donnees_ont_change_recommence_l_import"));
     await saveState(next);state=next;closeModal();navigate("home",true);toast(tr("app.sauvegarde_importee"),"⬆");
   }catch(e){alert(e.message);}
@@ -866,8 +920,8 @@ function resetData() {
   state = createInitialState(); persist().then(() => { render(); closeModal(); navigate("home", true); });
 }
 
-window.addEventListener("popstate", () => { page = location.hash.slice(1) || "home"; render(); });
-window.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
+window.addEventListener("popstate", () => { closeModal(); page = location.hash.slice(1) || "home"; render(); document.querySelector("#page-content")?.focus({preventScroll:true}); });
+
 window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); installPrompt = event; guide?.installChanged(); if(!hasDraft()) render(); });
 window.addEventListener("appinstalled", () => { installPrompt = null; render(); toast(tr("app.un_pas_apres_l_autre_est_installe_sur_ton_appareil"), "📲"); });
 
@@ -876,8 +930,8 @@ function showUpdateStatus() { const el=document.querySelector("#update-check-sta
 function hasDraft() {
   return [...document.querySelectorAll('#app input, #app textarea, #app select, #modal-root input, #modal-root textarea, #modal-root select')].some(el => {
     if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
-    if (el.tagName === 'SELECT') { const defaults=[...el.options].findIndex(o=>o.defaultSelected); return el.selectedIndex !== Math.max(0,defaults) && !el.matches('[data-theme-setting],[data-language]'); }
-    return el.value !== el.defaultValue;
+    if (el.tagName === 'SELECT') { const defaults=[...el.options].findIndex(o=>o.defaultSelected); return el.selectedIndex !== Math.max(0,defaults) && !el.matches('[data-theme-setting],[data-theme-select],[data-language],[data-pillar-filter],[data-identity-select]'); }
+    return el.id !== "journey-query" && el.value !== el.defaultValue;
   });
 }
 window.addEventListener('upa:save-error', event => alert(`${tr("app.enregistrement_local_impossible")} ` + event.detail.message + ` ${tr("app.exporte_une_sauvegarde_depuis_profil")}`));

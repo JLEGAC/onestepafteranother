@@ -39,7 +39,7 @@ export async function initDropboxUI(hooks) {
 `+entries.map((x,i)=>(i+1)+'. '+x.name).join('\n')+`
 ${tr("dropbox_ui.numero_a_previsualiser")}`,'1');
       if(selected===null)return;const entry=entries[Number(selected)-1];if(!entry)throw Error(tr("dropbox_ui.version_inconnue"));
-      const parsed=await readDropboxSnapshot('rev:'+entry.rev), remote=validateImport(parsed);
+      const parsed=await readDropboxSnapshot('rev:'+entry.rev), remote=checkRestore(validateImport(parsed));
       const local=structuredClone(hooks.getState()), merge=mergeSnapshots(local,remote);
       const mode=prompt(`${tr("dropbox_ui.sur_cet_appareil")} `+summary(local)+`
 ${tr("dropbox_ui.sauvegarde_du")} `+date(parsed.exportedAt)+' : '+summary(remote)+`
@@ -50,7 +50,7 @@ ${tr("dropbox_ui.1_fusionner_les_deux_versions_2_remplacer_entierement_l")}`,'1'
       let result=mode==='1'?merge.data:remote;
       if(mode==='1'&&merge.conflicts.length){const side=prompt(`${tr("dropbox_ui.valeurs_differentes")} `+merge.conflicts.slice(0,12).join(', ')+'.\nPour ces différences, garder : 1 = appareil, 2 = sauvegarde','1');if(side===null)return;if(!['1','2'].includes(side))throw Error(tr("dropbox_ui.choix_inconnu"));if(side==='2')result=mergeSnapshots(local,remote,'remote').data;}
       if(!confirm((mode==='1'?tr("dropbox_ui.fusionner"):tr("dropbox_ui.remplacer"))+` ${tr("dropbox_ui.apres_une_copie_de_securite_locale_et_dropbox_resultat")} `+summary(result)))return;
-      if(mode==='1')checkRestore(result);
+      checkRestore(result);
       await hooks.backup();await safetyCopy(local);
       if(head){const previous=entry.rev===head?parsed:await readDropboxSnapshot("rev:"+head);if(JSON.stringify(previous.data)!==JSON.stringify(local)&&JSON.stringify(previous.data)!==JSON.stringify(result))await safetyCopy(previous.data);}
       if(await currentRevision()!==head||JSON.stringify(local)!==JSON.stringify(hooks.getState()))throw Error(tr("dropbox_ui.les_donnees_ont_change_pendant_la_previsualisation_reco"));

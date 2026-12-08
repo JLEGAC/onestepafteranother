@@ -1,3 +1,4 @@
+import { validateBackupData } from "./backup-validation.js";
 import { tr } from "./i18n.js";
 import { migrateIdentities } from "./identity.js";
 import { readWorkspace, writeWorkspace, backupRecord, scope } from "./local-store.js";
@@ -135,5 +136,6 @@ export function validateImport(parsed) {
   if (parsed.exportVersion !== undefined && ![1, 2, 3, 4, 5].includes(parsed.exportVersion)) {
     throw new Error(tr("data.cette_sauvegarde_provient_d_une_version_plus_recente_de"));
   }
+  validateBackupData(parsed.data);
   return normalizeState(parsed.data);
 }
