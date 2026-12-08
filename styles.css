@@ -314,3 +314,18 @@ html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
 .profile-avatar span{font-size:20px;flex:none}
 
 .theme-option{touch-action:manipulation}
+
+.backup-actions{display:flex;gap:10px;align-items:center}.backup-icon-button{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:13px;background:var(--white);color:var(--ink)}.backup-icon-button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.backup-icon-button:hover{background:var(--green-pale)}
+.reward-jumps{display:flex;flex-wrap:wrap;gap:8px}
+.reward-section{scroll-margin-top:16px}
+.reward-section .section-heading p{margin:5px 0 0}
+.reward-family{margin:10px 0}
+.reward-family summary{min-height:44px;padding:12px 0;cursor:pointer;font-weight:700}
+.reward-family .badge-card.locked{opacity:1;filter:none}
+.reward-section [hidden]{display:none}
+.reward-theme-hint{margin:14px 0 20px;line-height:1.55;color:var(--ink);font-size:.875rem}
+.secret-teaser{display:inline-block;padding:8px 0;color:var(--muted)}
+#achievement-notice:not(:empty){position:fixed;inset:auto 12px calc(5.5rem + env(safe-area-inset-bottom)) 12px;max-width:28rem;margin:auto;padding:12px;text-align:center;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:12px;z-index:60;pointer-events:none}
+.reward-family .badge-card.unlocked[data-badge-tier="1"]{border-inline-start:4px solid #bc8964}
+.reward-family .badge-card.unlocked[data-badge-tier="2"]{border-inline-start:4px solid #9caebb}
+.reward-family .badge-card.unlocked[data-badge-tier="3"]{border-inline-start:4px solid #d7af58}
