@@ -69,3 +69,22 @@ test("saved appearance is retained and merging discoveries does not create confl
   assert.deepEqual(joined.conflicts,[]);
   assert.deepEqual(joined.data.achievements.earned,a.achievements.earned);
 });
+
+test("Small steps awards 1, 10, 50 and 100 actions without remapping existing unlocks",()=>{
+  const state=createInitialState();
+  const series=()=>achievementCards(state).filter(b=>b.family==="actions");
+  assert.deepEqual(series().map(b=>[b.title,b.icon,b.target]),[
+    ["Petits pas I","🌱",1],["Petits pas II","🌿",10],["Petits pas III","🌳",50],["Petits pas IV","🏅",100]
+  ]);
+  assert.equal(collectAchievements(state).length,0);
+  state.actions.push({id:"a",status:"done"});
+  assert.deepEqual(collectAchievements(state).map(b=>b.id),["actions-first"]);
+
+  const previous=createInitialState();
+  previous.achievements.earned=[{id:"actions-3",at:"2026-01-01T10:00:00.000Z"}];
+  const restored=validateImport(exportObject(previous));
+  const saved=achievementCards(restored).find(b=>b.id==="actions-3");
+  assert.equal(saved.target,100);
+  assert.equal(saved.unlocked,true);
+  assert.equal(saved.date,"2026-01-01T10:00:00.000Z");
+});

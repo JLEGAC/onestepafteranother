@@ -69,7 +69,7 @@ export function achievementCards(state) {
       : c.type === "espaces" ? c.valeurs.filter(x => events.includes(x)).length
       : c.type === "pause" ? Number(events[0] || 0)
       : measured[c.type] ?? events.length;
-    return [{id, icon:badge.icone, family:badge.famille, tier:[1,2,3].includes(badge.rang) ? badge.rang : 0, secret:badge.secret === true, target, progress,
+    return [{id, icon:badge.icone, family:badge.famille, tier:[1,2,3,4].includes(badge.rang) ? badge.rang : 0, secret:badge.secret === true, target, progress,
       title:tr("rewards.badge." + id), description:tr("rewards.desc." + id, c.debut ?? target, c.fin),
       unlocked:earned.has(id), date:earned.get(id)?.at, eligible:progress >= target}];
   });

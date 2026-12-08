@@ -93,32 +93,41 @@
       },
       "rang": 3
     },
+    "actions-first": {
+      "icone": "🌱",
+      "famille": "actions",
+      "condition": {
+        "type": "actions",
+        "nombre": 1
+      },
+      "rang": 1
+    },
     "actions-1": {
-      "icone": "👣",
+      "icone": "🌿",
       "famille": "actions",
       "condition": {
         "type": "actions",
         "nombre": 10
       },
-      "rang": 1
+      "rang": 2
     },
     "actions-2": {
-      "icone": "👣",
+      "icone": "🌳",
       "famille": "actions",
       "condition": {
         "type": "actions",
         "nombre": 50
       },
-      "rang": 2
+      "rang": 3
     },
     "actions-3": {
-      "icone": "👣",
+      "icone": "🏅",
       "famille": "actions",
       "condition": {
         "type": "actions",
         "nombre": 100
       },
-      "rang": 3
+      "rang": 4
     },
     "validations-1": {
       "icone": "🌿",

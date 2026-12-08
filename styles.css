@@ -334,3 +334,5 @@ html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
 .secret-badge-list .secret-badge{min-height:44px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:8px 12px;text-align:start}
 .secret-badge-list .secret-badge b{font-size:.875rem;overflow-wrap:anywhere}
 .secret-badge-list .secret-badge .secret-badge-state{font-size:.875rem}
+
+.reward-family .badge-card.unlocked[data-badge-tier="4"]{border-inline-start:4px solid var(--green)}
