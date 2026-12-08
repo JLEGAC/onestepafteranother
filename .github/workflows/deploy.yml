@@ -2,11 +2,13 @@ name: Déployer la PWA sur GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   controles:
@@ -32,6 +34,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
   captures:
+    if: github.event_name != 'pull_request'
+/; /^  deploy:/a    if: github.event_name != 'pull_request'
+/
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -47,7 +52,7 @@ jobs:
           python3 -m http.server 8765 --directory _site > /tmp/pasapas-http.log 2>&1 &
           curl --fail --silent --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8765/ > /dev/null
           node scripts/screenshots.cjs
-          npm run build -- --reuse-vendor
+          npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
