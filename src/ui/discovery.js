@@ -41,7 +41,7 @@ export function discovery({navigate,getState,page,canInstall,install,hasDraft,re
  function step(){clean();if(!active||phase!=='step'||document.querySelector('#modal-root')?.children.length)return;const i=progress.step,[key,title,,action,help]=chapters[i],e=current();if(!e){stop();return;}
  if(key==='etape'||key==='microAction')document.querySelector('.board-goal')?.setAttribute('open','');
  if(key==='microAction')document.querySelector('.identity-step')?.setAttribute('open','');
- if(key==='pilier'||key==='habitude')document.querySelector('.identity-menu')?.setAttribute('open','');
+ if(key==='pilier')document.querySelector('[data-identity-panel-toggle="pillars"][aria-expanded="false"]')?.click();
  target=[...document.querySelectorAll(action.startsWith('#')?action:'[data-action="'+action+'"]')].find(el=>el.getClientRects().length);
  const missing=!target;if(!target)target=document.querySelector('#page-content h1');target?.classList.add('tour-target');
  let example=key==='capHebdo'?[e.capHebdo.jour,e.capHebdo.moment].join(' · '):key==='microAction'?[e.microAction.intitule,e.microAction.critereReussite].filter(Boolean).join(' — '):e[key]||e.approfondissement?.[key];

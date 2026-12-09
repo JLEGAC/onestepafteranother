@@ -108,7 +108,8 @@ try {
  await page.locator('#stone-form [name="title"]').fill('Je suis une super maman');
  await page.locator('#stone-form [name="description"]').fill('Présente et attentive');
  await page.locator('button[form="stone-form"]').click();
- await page.locator('.identity-pillar-row [data-action="new-pillar"]').click();
+ await page.locator('[data-identity-panel-toggle="pillars"]').click();
+ await page.locator('[data-identity-panel="pillars"] [data-action="new-pillar"]').click();
  await page.locator('#pillar-form [name="title"]').fill('Transmission');
  await page.locator('#pillar-form [data-symbol-open]').click();
  await page.locator('#pillar-form [data-symbol-type]').selectOption('mono');
@@ -186,7 +187,6 @@ try {
  await page.locator('.pillar-chip .symbol-ink-purple').first().waitFor();
  assert.equal(await page.locator('.pillar-chip .symbol-ink-purple').first().innerText(),'♡');
  assert.equal(await page.locator('.identity-step summary .chosen-symbol').first().innerText(),'📖');
- if(!(await page.locator('.identity-menu[open]').count()))await page.locator('.identity-menu > summary').click();
  await page.locator('[data-action="edit-stone"]').click();
  await page.locator('#stone-form [data-symbol-remove]').click();
  await page.locator('button[form="stone-form"]').click();
@@ -194,8 +194,8 @@ try {
  await page.reload(); await ready(page);
  assert.equal(await page.locator('.identity-intro h1 .chosen-symbol').count(),0);
  assert.equal(await page.locator('.pillar-chip .symbol-ink-purple').first().innerText(),'♡');
- if(!(await page.locator('.identity-menu[open]').count()))await page.locator('.identity-menu > summary').click();
- await page.locator('[data-action="new-habit"]').click();
+ await page.locator('[data-action="edit-stone"]').click();
+ await page.locator('#modal-root [data-action="new-habit"]').click();
  await page.locator('#habit-form [name="title"]').fill('Lire ensemble');
  await page.locator('#habit-form [data-symbol-open]').click();
  await page.locator('#habit-form [data-symbol-category] select').selectOption('Récents');
@@ -224,6 +224,13 @@ try {
  await profileLink.click();
  assert.match(page.url(),/#profile$/);
  await page.locator('.xp-profile-card [data-page="rewards"]').click();
+ const overview=page.locator('#reward-overview');
+ await overview.waitFor();
+ assert.equal(await page.locator('#tab-reward-overview').getAttribute('aria-selected'),'true');
+ assert.equal(await overview.locator('.reward-overview-tile').count(),3);
+ await overview.getByRole('button',{name:/Spirographe.*Niveau 2/}).waitFor();
+ await overview.locator('[data-overview-jump="reward-pauses"]').first().click();
+ await page.locator('#reward-pauses').waitFor();
  const badgeTab=page.locator('#tab-reward-badges');
  await badgeTab.focus();
  await page.keyboard.press('End');
@@ -238,9 +245,19 @@ try {
  await page.goBack();
  await page.locator('.xp-profile-card').waitFor();
  await page.locator('[data-action="avatar"]').click();
- await page.locator('#avatar-form label').filter({hasText:'🦊'}).click();
+ await page.locator('#avatar-form [data-symbol-open]').click();
+ await page.locator('#avatar-form [data-symbol-custom] summary').click();
+ await page.locator('#avatar-form [data-symbol-input]').fill('AB');
+ assert.equal(await page.locator('#avatar-form [data-symbol-apply]').isDisabled(),true);
+ await page.locator('#avatar-form [data-symbol-input]').fill('👩🏽‍🔧');
+ assert.equal(await page.locator('#avatar-form [data-symbol-custom-preview]').textContent(),'👩🏽‍🔧');
+ await page.locator('#avatar-form [data-symbol-apply]').click();
  await page.locator('[form="avatar-form"]').click();
- await profileLink.filter({hasText:'🦊'}).waitFor();
+ await profileLink.filter({hasText:'👩🏽‍🔧'}).waitFor();
+ await page.locator('[data-action="avatar"]').click();
+ await page.locator('#avatar-form [data-symbol-default]').click();
+ assert.equal(await page.locator('#avatar-form [name="avatar"]').inputValue(),'👤');
+ await page.keyboard.press('Escape');
  await page.locator('.xp-pill').click();
  await page.getByRole('heading',{name:'Progression',exact:true}).waitFor();
  assert.equal(await page.locator('[data-setting="darkMode"]').count(),0);
@@ -248,20 +265,46 @@ try {
  await page.locator('[data-action="new-admin-stone"]').click();
  await page.locator('.identity-board > article.identity-admin').waitFor();
  assert.equal(await page.locator('.identity-board > article').last().evaluate(el=>el.classList.contains('identity-admin')),true);
- assert.equal(await page.locator('.identity-info > div').first().isVisible(),false);
- await page.locator('.identity-info > summary').first().click();
- await page.locator('.identity-info > div').first().getByText('Présente et attentive').waitFor();
  const firstIdentity=page.locator('.identity-board > article').first();
- for (const title of ['Lecture','Repos']) {
-  const menu=firstIdentity.locator('.identity-menu');
-  if (await menu.getAttribute('open')===null) await menu.locator('summary').click();
-  await menu.locator('[data-action="new-pillar"]').click();
+ const info=firstIdentity.locator('[data-identity-panel="info"]');
+ const pillarsPanel=firstIdentity.locator('[data-identity-panel="pillars"]');
+ const pillarToggle=firstIdentity.locator('[data-identity-panel-toggle="pillars"]');
+ const infoToggle=firstIdentity.locator('[data-identity-panel-toggle="info"]');
+ assert.equal(await info.isVisible(),false);
+ await infoToggle.click();
+ await info.getByText('Présente et attentive').waitFor();
+ await pillarToggle.click();
+ await pillarsPanel.waitFor();
+ assert.equal(await info.isVisible(),false);
+ await firstIdentity.locator('[data-action="edit-stone"]').click();
+ await page.locator('#stone-form').waitFor();
+ assert.equal(await pillarsPanel.isVisible(),false);
+ await page.keyboard.press('Escape');
+ await pillarToggle.click();
+ for (const [title, symbol] of [['Lecture','Ω'],['Repos','🪷']]) {
+  await pillarsPanel.locator('[data-action="new-pillar"]').click();
   await page.locator('#pillar-form [name="title"]').fill(title);
+  await page.locator('#pillar-form [data-symbol-open]').click();
+  await page.locator('#pillar-form [data-symbol-custom] summary').click();
+  await page.locator('#pillar-form [data-symbol-input]').fill(symbol);
+  await page.locator('#pillar-form [data-symbol-input]').press('Enter');
   await page.locator('button[form="pillar-form"]').click();
-  await firstIdentity.locator('.pillar-chip').getByText(title,{exact:true}).waitFor();
+  const chip=firstIdentity.locator('.pillar-chip').filter({hasText:symbol});
+  await chip.waitFor();
+  assert.equal(await chip.getAttribute('aria-label'),title);
  }
+ assert.equal(await pillarsPanel.locator('.pillar-management').count(),3);
+ for (const width of [390,1280]) {
+  await page.setViewportSize({width,height:844});
+  assert.ok(await pillarsPanel.locator('.pillar-management').evaluateAll(rows=>rows.every(r=>Math.abs(r.querySelector('b').getBoundingClientRect().top + r.querySelector('b').getBoundingClientRect().height/2 - (r.querySelector('[data-action="edit-pillar"]').getBoundingClientRect().top + r.querySelector('[data-action="edit-pillar"]').getBoundingClientRect().height/2))<2)));
+ }
+ await page.setViewportSize({width:390,height:844});
+ await pillarToggle.click();
  const row=firstIdentity.locator('.pillar-chips');
  assert.ok(await row.locator('.pillar-chip').evaluateAll(chips=>new Set(chips.map(c=>c.offsetTop)).size===1));
+ assert.equal(await row.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+ await row.getByRole('button',{name:'Lecture',exact:true}).hover();
+ assert.equal(await firstIdentity.locator('[data-pillar-caption]').textContent(),'Lecture');
  await firstIdentity.locator('[data-action="new-goal"]').click();
  const pillarSelect=page.locator('#goal-form [name="pillar"]');
  assert.equal(await pillarSelect.inputValue(),'');
@@ -286,7 +329,7 @@ try {
  assert.equal(await page.locator('.vision-identities > article').last().evaluate(el=>el.classList.contains('identity-admin')),true);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.reload();await ready(page);
- await profileLink.filter({hasText:'🦊'}).waitFor();
+ await profileLink.filter({hasText:'👩🏽‍🔧'}).waitFor();
  mark('✓ colonnes compactes, filtres, descriptions, progression et avatar persistant');
 
  await page.locator('.header-icon[data-page="settings"]').click();

@@ -103,7 +103,7 @@ function render() {
 
 function setRoute(next) {
   const wasPreview = rewardAccess.active();
-  if (page !== next && page === "rewards") closeModal();
+  if (page !== next && page === "rewards") { closeModal(); context.resetRewardTab(); }
   rewardAccess.route(next);
   page = next;
   if (!wasPreview) trackAchievement("espaces", next.startsWith("identity/") ? "cible" : next);

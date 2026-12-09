@@ -1459,5 +1459,20 @@
   "rewards.badge.caps-prepares-2": "Le cap prend forme",
   "rewards.desc.caps-prepares-2": "Prépare {1} Caps Hebdo.",
   "rewards.badge.caps-prepares-3": "Un cap à ton rythme",
-  "rewards.desc.caps-prepares-3": "Prépare {1} Caps Hebdo."
+  "rewards.desc.caps-prepares-3": "Prépare {1} Caps Hebdo.",
+  "symbol_picker.manual": "Saisir un symbole",
+  "symbol_picker.manualLabel": "Caractère ou emoji",
+  "symbol_picker.manualHelp": "Saisis un seul caractère ou emoji. Sur Windows, Win + . ouvre le panneau d’emojis.",
+  "symbol_picker.manualPreview": "Aperçu du symbole",
+  "symbol_picker.useSymbol": "Utiliser ce symbole",
+  "board.editNamedPillar": "Modifier le pilier : {1}",
+  "rewards.overview": "Récap’",
+  "rewards.overview.badges": "Réussites",
+  "rewards.overview.themes": "Ambiances",
+  "rewards.overview.pauses": "Pauses créatives",
+  "rewards.overview.recent": "Derniers déblocages",
+  "rewards.overview.next": "À découvrir ensuite",
+  "rewards.overview.emptyRecent": "Tes prochains déblocages apparaîtront ici.",
+  "rewards.overview.complete": "Tout est débloqué !",
+  "symbol_picker.default": "Icône par défaut"
 }

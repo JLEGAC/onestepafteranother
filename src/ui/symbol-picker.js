@@ -19,6 +19,15 @@ const fold = value => value.toLowerCase().replaceAll('œ','oe').replaceAll('æ',
 const split = entry => { const i=entry.indexOf(' '); return [entry.slice(0,i),entry.slice(i+1)]; };
 const monochrome = value => symbols.some(entry => split(entry)[0] === value);
 const colorKey = value => Object.hasOwn(palette,value) ? value : 'auto';
+const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+export function customSymbol(input) {
+  const value = typeof input === "string" ? input.trim() : "";
+  if (!value || value.length > 32 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(value) || !/[^\p{Cf}\p{M}\p{Z}]/u.test(value)) return "";
+  if (!segmenter) return /^\P{M}\p{M}*$/u.test(value) ? value : "";
+  const parts = segmenter.segment(value)[Symbol.iterator]();
+  parts.next();
+  return parts.next().done ? value : "";
+}
 export const symbolText = (item, field = 'icon', fallback = '') => item?.[field] ?? fallback;
 export function symbolMark(item, field = 'icon', fallback = '') {
   const value = symbolText(item,field,fallback);
@@ -26,21 +35,28 @@ export function symbolMark(item, field = 'icon', fallback = '') {
   return `<span aria-hidden="true" class="chosen-symbol${monochrome(value) ? ` symbol-ink-${colorKey(item?.iconColor)}` : ''}">${esc(value)}</span>`;
 }
 export const symbolFields = (fd, field = 'icon') => {
-  const value = fd.get(field) || '';
+  const value = customSymbol(fd.get(field));
   return { [field]: value, iconColor: monochrome(value) ? colorKey(fd.get('iconColor')) : '' };
 };
-export function symbolPicker(item, field = 'icon', fallback = '') {
+export function symbolPicker(item, field = 'icon', fallback = '', presets = []) {
   const value = symbolText(item,field,fallback);
-  return `<div class="symbol-picker" data-symbol-picker>
+  return `<div class="symbol-picker" data-symbol-picker data-symbol-fallback="${esc(fallback)}">
+    ${presets.length ? `<div class="avatar-choices">${presets.map(emoji=>`<button type="button" class="button button-outline" data-symbol-preset="${esc(emoji)}" aria-pressed="${emoji===value}">${esc(emoji)}</button>`).join("")}</div>` : ""}
     <input hidden name="${field}" value="${esc(value)}">
     <input hidden name="iconColor" value="${colorKey(item?.iconColor)}">
     <p class="symbol-label">${tr("symbol_picker.icone")} <small>${tr("symbol_picker.facultatif")}</small></p>
     <div class="symbol-toolbar"><button type="button" class="button button-outline" data-symbol-open aria-expanded="false" aria-controls="symbol-panel"><span data-symbol-preview>${symbolMark(item,field,fallback)}</span> <span data-symbol-label>${value ? tr("symbol_picker.changer_l_icone") : tr("symbol_picker.choisir_une_icone")}</span></button>
-    <button type="button" class="text-button" data-symbol-remove ${value ? '' : 'hidden'}>${tr("symbol_picker.retirer_l_icone")}</button></div>
+    <button type="button" class="text-button" data-symbol-remove ${value ? '' : 'hidden'}>${tr("symbol_picker.retirer_l_icone")}</button>${fallback?` <button type="button" class="text-button" data-symbol-default ${value===fallback?"hidden":""}>${tr("symbol_picker.default")}</button>`:""}</div>
     <div class="symbol-panel" id="symbol-panel" hidden>
       <label>${tr("symbol_picker.type")}<select data-symbol-type><option value="emoji">${tr("symbol_picker.emojis")}</option><option value="mono" ${monochrome(value) ? 'selected' : ''}>${tr("symbol_picker.icones_discretes")}</option></select></label>
       <label data-symbol-category>${tr("symbol_picker.categorie")}<select><option value="">${tr("symbol_picker.toutes")}</option><option value="recent">${tr("symbol_picker.recents")}</option>${Object.keys(emojis).map(k=>`<option value="${k}">${tr("symbols.group."+k)}</option>`).join('')}</select></label>
       <label>${tr("symbol_picker.rechercher")}<input type="search" data-symbol-search placeholder="${attrText("symbol_picker.ex_maison_coeur_calendrier")}"></label>
+      <details class="symbol-custom" data-symbol-custom>
+        <summary>${tr("symbol_picker.manual")}</summary>
+        <label>${tr("symbol_picker.manualLabel")}<input type="text" data-symbol-input maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="symbol-custom-help"></label>
+        <small id="symbol-custom-help">${tr("symbol_picker.manualHelp")}</small>
+        <div class="symbol-toolbar"><output class="symbol-custom-preview" data-symbol-custom-preview aria-label="${attrText("symbol_picker.manualPreview")}"></output><button type="button" class="button button-outline" data-symbol-apply disabled>${tr("symbol_picker.useSymbol")}</button></div>
+      </details>
       <div class="symbol-grid" data-symbol-grid></div>
     </div>
     <label data-symbol-color ${monochrome(value) ? '' : 'hidden'}>${tr("symbol_picker.couleur_du_symbole")}<select>${Object.entries(palette).map(([key,label])=>`<option value="${key}" ${key===colorKey(item?.iconColor) ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
@@ -62,12 +78,14 @@ export function bindSymbolPicker(root) {
   const colorControl = find('color'), colorSelect = colorControl.querySelector('select');
   const all = Object.values(emojis).flatMap(entries=>entries.split('|'));
   const refresh = () => {
-    const item = { icon:value.value, iconColor:color.value };
+    const item = { icon:value.value || picker.dataset.symbolFallback, iconColor:color.value };
     find('preview').innerHTML = symbolMark(item);
     find('label').textContent = value.value ? tr("symbol_picker.changer_l_icone") : tr("symbol_picker.choisir_une_icone");
     find('remove').hidden = !value.value;
+    if(find('default'))find('default').hidden=value.value===picker.dataset.symbolFallback;
     colorControl.hidden = !monochrome(value.value);
     colorSelect.value = colorKey(color.value);
+    picker.querySelectorAll('[data-symbol-preset]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.symbolPreset===(value.value||picker.dataset.symbolFallback))));
   };
   const draw = () => {
     const mono=type.value==='mono',select=category.querySelector('select');
@@ -80,7 +98,35 @@ export function bindSymbolPicker(root) {
       return `<button type="button" data-choice="${esc(icon)}" aria-label="${esc(label.split(' ')[0])}" title="${esc(label)}" aria-pressed="${icon===value.value}">${esc(icon)}</button>`;
     }).join('') || `<p>${tr("symbol_picker.aucun_resultat")}</p>`;
   };
-  const show = visible => { panel.hidden=!visible; open.setAttribute('aria-expanded',String(visible)); if(visible) draw(); };
+  const manual = find('custom'), input = find('input'), apply = find('apply');
+  const previewManual = () => {
+    const symbol = customSymbol(input.value);
+    find('custom-preview').textContent = symbol;
+    apply.disabled = !symbol;
+  };
+  const show = visible => {
+    panel.hidden=!visible;
+    open.setAttribute('aria-expanded',String(visible));
+    if (visible) { input.value=value.value; previewManual(); draw(); }
+  };
+  function choose(icon,remember=false) {
+    value.value=icon;
+    if (!monochrome(icon)) {
+      color.value='auto';
+      if(remember) try { localStorage.setItem(recentKey, JSON.stringify([icon, ...readRecent().filter(e=>e!==icon)].slice(0,12))); } catch {}
+    }
+    refresh(); show(false); open.focus();
+  }
+  input.oninput = previewManual;
+  input.onkeydown = event => {
+    if(event.key!=='Enter' || event.isComposing) return;
+    event.preventDefault();
+    if(!apply.disabled)apply.click();
+  };
+  apply.onclick = () => { const icon=customSymbol(input.value); if(icon) choose(icon); };
+  manual.addEventListener('toggle',()=>{ if (manual.open && !panel.hidden) input.focus(); });
+  picker.querySelectorAll('[data-symbol-preset]').forEach(button=>button.onclick=()=>choose(button.dataset.symbolPreset));
+
   open.onclick = () => show(panel.hidden);
   type.onchange = draw;
   category.onchange = draw;
@@ -89,13 +135,9 @@ export function bindSymbolPicker(root) {
   grid.onclick = event => {
     const choice=event.target.closest('[data-choice]');
     if(!choice) return;
-    value.value=choice.dataset.choice;
-    if (!monochrome(value.value)) {
-      color.value='auto';
-      try { localStorage.setItem(recentKey, JSON.stringify([value.value, ...readRecent().filter(e=>e!==value.value)].slice(0,12))); } catch {}
-    }
-    refresh(); show(false); open.focus();
+    choose(choice.dataset.choice,true);
   };
+  if(find('default'))find('default').onclick = () => choose(picker.dataset.symbolFallback);
   find('remove').onclick = () => { value.value=''; color.value='auto'; refresh(); open.focus(); if(!panel.hidden) draw(); };
   colorSelect.onchange = () => { color.value=colorKey(colorSelect.value); refresh(); };
 }

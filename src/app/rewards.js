@@ -16,7 +16,7 @@ export function createRewardsController(context) {
   const rewardHost = createRewardHost({ root: modalRoot, modal, show: showModal });
 
   let rewardThemePreview = "";
-  let rewardTab="reward-pauses", statusFilter="all", familyFilter="";
+  let rewardTab="reward-overview", statusFilter="all", familyFilter="";
 
   function drawAppearance() {
     if (rewardThemePreview) {
@@ -164,6 +164,18 @@ export function createRewardsController(context) {
         selectTab(tabs[target].dataset.rewardJump,true);
       };
     });
+    app.querySelectorAll("[data-overview-jump]").forEach(button=>button.onclick=()=>{
+      const tab=button.dataset.overviewJump;
+      if(tab==="reward-badges"){
+        const badge=app.querySelector("[data-badge-filter]"),family=app.querySelector("[data-badge-family-filter]");
+        if(badge&&family){badge.value="all";family.value="";filterBadges();}
+      }
+      selectTab(tab,true);
+      if(button.dataset.overviewBadge){
+        const card=document.getElementById("reward-card-"+button.dataset.overviewBadge);
+        if(card){card.closest("details").open=true;card.focus();}
+      }
+    });
     if(tabs.length)selectTab(rewardTab);
     const badgeFilter=app.querySelector("[data-badge-filter]");
     const familySelect=app.querySelector("[data-badge-family-filter]");
@@ -201,5 +213,5 @@ export function createRewardsController(context) {
     }));
   }
 
-  return { resetRewardFeedback, clearRewardNotice:feedback.clearNotice, rewardAccess, bindRewardInteractions, drawAppearance, clearRewardModal, persist, trackAchievement, revokeRewardPreview, previousBadges, newBadgeMessage };
+  return { resetRewardTab:()=>{rewardTab="reward-overview";}, resetRewardFeedback, clearRewardNotice:feedback.clearNotice, rewardAccess, bindRewardInteractions, drawAppearance, clearRewardModal, persist, trackAchievement, revokeRewardPreview, previousBadges, newBadgeMessage };
 }

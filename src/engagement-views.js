@@ -1,3 +1,4 @@
+import { rewardOverview, renderRewardOverview } from "./rewards/overview.js";
 import { habitPaused, habitTarget } from "./habit-rhythm.js";
 import { achievementCards } from "./rewards/achievements.js";
 import { themeAvailable } from "./appearance.js";
@@ -165,7 +166,12 @@ export function renderRewardsPage(state, preview = false) {
     return `<article id="reward-card-${esc(badge.id)}" tabindex="-1" data-badge-tier="${badge.tier || 0}" data-badge-status="${badge.unlocked ? "earned" : "pending"}" class="badge-card ${badge.unlocked ? "unlocked" : preview ? "reward-badge-preview" : "locked"}"><span aria-hidden="true">${badge.unlocked || preview ? esc(badge.icon) : "🔒"}</span><b>${esc(badge.title)}</b><small>${esc(badge.description)}</small>${date ? `<small>${esc(date)}</small>` : ""}${!badge.unlocked && !badge.secret && badge.target > 1 ? `<small>${badge.progress} / ${badge.target}</small>` : ""}</article>`;
   };
   const level = levelFor(state.xp.total);
-  const experiences = listRewards().map(reward => {
+  const availableRewards = listRewards();
+  const enabledThemes = themeRewards.filter(theme=>theme.enabled);
+  const overview = rewardOverview(state, badges,
+    enabledThemes.map(theme=>({...theme,tab:"themes",title:theme.name,icon:"✦",unlocked:themeAvailable(theme,state)})),
+    availableRewards.map(reward=>({...reward,tab:"pauses",title:tr("rewards."+reward.id+".title"),unlocked:level.level>=reward.level})));
+  const experiences = availableRewards.map(reward => {
     const locked = level.level < reward.level;
     const status = tr("engagement_views.niveau_1", reward.level);
     return `<article class="reward-experience"><span aria-hidden="true">${reward.icon}</span><div>
@@ -173,7 +179,7 @@ export function renderRewardsPage(state, preview = false) {
       <small>${locked ? "🔒" : "🔓"} ${status}</small></div>
       ${(!locked || preview) ? `<button type="button" class="button button-outline" data-open-reward="${reward.id}">${tr(preview ? "rewards.preview" : "rewards.open")}</button>` : ""}</article>`;
   }).join("");
-  const themes = themeRewards.filter(theme=>theme.enabled).map(theme => {
+  const themes = enabledThemes.map(theme => {
     const locked = !themeAvailable(theme, state);
     const selected = state.preferences.theme === theme.id;
     const name = `<span class="theme-swatch theme-${theme.id}" aria-hidden="true">✦</span><b>${esc(theme.name)}</b><small>${locked ? "🔒" : "🔓"} ${tr("engagement_views.niveau_1", theme.level)}</small>`;
@@ -186,11 +192,12 @@ export function renderRewardsPage(state, preview = false) {
     const date=b.date ? new Intl.DateTimeFormat(formatLocale,{dateStyle:"medium"}).format(new Date(b.date)) : tr("rewards.unknownDate");
     return `<article class="reward-journal-entry"><strong>${esc(b.icon)} ${esc(b.title)}</strong><small>${esc(date)}</small>${next?`<p>${tr("rewards.journalNext",esc(next.title), next.progress ?? 0, next.target)}</p>`:""}</article>`;
   }).join("");
-  const panels=[["reward-pauses","rewards.experiences"],["reward-badges","engagement_views.collection_de_badges"],["reward-themes","engagement_views.apparence"],["reward-journal","rewards.journal"]];
+  const panels=[["reward-overview","rewards.overview"],["reward-pauses","rewards.experiences"],["reward-badges","rewards.overview.badges"],["reward-themes","rewards.overview.themes"],["reward-journal","rewards.journal"]];
   return `<div class="page-title-row"><div><h1>${tr("engagement_views.mes_recompenses")}</h1></div><span class="tool-points">✨ ${state.xp.total}</span></div>
     ${preview ? `<p class="reward-preview-note" data-reward-preview><b>${tr("rewards.tester")}</b> · ${tr("rewards.testerNote")}</p>` : ""}
     <div class="reward-jumps" role="tablist" aria-label="${attrText("rewards.nav")}">${panels.map(([id,label],i)=>`<button type="button" class="button button-outline" role="tab" id="tab-${id}" data-reward-jump="${id}" aria-controls="${id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${tr(label)}</button>`).join("")}</div>
-    <section class="section reward-section" id="reward-pauses" role="tabpanel" aria-labelledby="tab-reward-pauses" tabindex="-1"><div class="section-heading"><h2>${tr("rewards.experiences")}</h2></div>${experiences || `<p>${tr("rewards.emptyPaused")}</p>`}</section>
+    ${renderRewardOverview(overview)}
+    <section class="section reward-section" id="reward-pauses" role="tabpanel" aria-labelledby="tab-reward-pauses" tabindex="-1" hidden><div class="section-heading"><h2>${tr("rewards.experiences")}</h2></div>${experiences || `<p>${tr("rewards.emptyPaused")}</p>`}</section>
     <section class="section reward-section" id="reward-badges" role="tabpanel" aria-labelledby="tab-reward-badges" tabindex="-1" hidden><div class="section-heading"><div><h2>${tr("engagement_views.collection_de_badges")}</h2><p>${tr("engagement_views.1_2_obtenus", badges.filter(b => b.unlocked).length, badges.length)}</p></div><select data-badge-filter aria-label="${attrText("engagement_views.collection_de_badges")}">${["all","earned","pending"].map(x=>`<option value="${x}">${tr("rewards."+x)}</option>`).join("")}</select><select data-badge-family-filter aria-label="${attrText("rewards.familyFilter")}"><option value="">${tr("rewards.allFamilies")}</option>${[...families.keys()].map(f=>`<option value="${esc(f)}">${tr("rewards.family."+f)}</option>`).join("")}</select></div>
     ${[...families].map(([family,members])=>{
       const secret = family === "secrets";

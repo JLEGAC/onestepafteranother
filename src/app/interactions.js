@@ -13,7 +13,36 @@ import { changeHabitMonth, selectHabitDate, selectHabitFilter, habitForm, challe
 export function createInteractionsController(context) {
   const { app, celebrate, closeModal, disclosures, escapeHTML, formError, installApp, modalRoot, navigate, render, showModal, showUpdateStatus, toast, track } = context;
 
+  function setIdentityPanel(section, next) {
+    disclosures.set("identity-panel:"+section.dataset.identityPanels,next);
+    section.querySelectorAll("[data-identity-panel-toggle]").forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.identityPanelToggle===next)));
+    section.querySelectorAll("[data-identity-panel]").forEach(panel=>panel.hidden=panel.dataset.identityPanel!==next);
+  }
+
+  function bindIdentityPanels() {
+    app.querySelectorAll("[data-identity-panels]").forEach(section=>{
+      const key="identity-panel:"+section.dataset.identityPanels;
+      setIdentityPanel(section,disclosures.get(key)||"");
+      section.querySelectorAll("[data-identity-panel-toggle]").forEach(button=>{
+        button.onclick=()=>setIdentityPanel(section,button.getAttribute("aria-expanded")==="true"?"":button.dataset.identityPanelToggle);
+      });
+    });
+    app.querySelectorAll(".identity-pillar-row").forEach(row=>{
+      const caption=row.querySelector("[data-pillar-caption]");
+      const selected=()=>row.querySelector('[aria-pressed="true"]')?.dataset.pillarName || "";
+      row.querySelectorAll("[data-pillar-name]").forEach(button=>{
+        const show=()=>{caption.textContent=button.dataset.pillarName||selected();};
+        const reset=()=>{caption.textContent=selected();};
+        button.addEventListener("pointerenter",show);
+        button.addEventListener("pointerleave",()=>{if(!button.matches(":focus-visible"))reset();});
+        button.addEventListener("focus",()=>{if(button.matches(":focus-visible"))show();});
+        button.addEventListener("blur",()=>{if(!button.matches(":hover"))reset();});
+      });
+    });
+  }
+
   function bindPageInteractions() {
+    bindIdentityPanels();
     const notify=app.querySelector('[data-victory-notify]');
     if(notify)notify.onchange=async()=>{
       try{if(notify.checked&&await Notification.requestPermission()!=="granted"){notify.checked=false;toast(tr("notify.denied"));}}
@@ -170,7 +199,11 @@ export function createInteractionsController(context) {
       if(!["stones","pillars","goals"].includes(data.kind))return;
       const item=context.state[data.kind].find(x=>x.id===data.id);if(!item)return;
       if(item.archivedAt)delete item.archivedAt;else item.archivedAt=todayISO();
-      await context.persist();render();return;
+      if (modalRoot.querySelector("#stone-form")) closeModal();
+      await context.persist();
+      if (data.kind==="stones" && item.archivedAt && context.page.startsWith("identity/")) navigate("cible");
+      else render();
+      return;
     }
     if (action === "resume-reserve" || action === "resume-drop"){
       const record=previousActions(context.state).find(x=>x.id===data.id);if(!record)return;
@@ -195,10 +228,9 @@ export function createInteractionsController(context) {
     if (action === "filter-pillar") {
       const trigger=app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`);
       const value=trigger?.getAttribute("aria-pressed")==="true"?"":data.id;
-      const left=trigger?.closest(".pillar-chips")?.scrollLeft || 0;
       setPillarFilter(data.stone,value);render();
       const next=app.querySelector(`[data-action="filter-pillar"][data-stone="${CSS.escape(data.stone)}"][data-id="${CSS.escape(data.id)}"]`);
-      if(next){next.closest(".pillar-chips").scrollLeft=left;next.focus({preventScroll:true});}return;
+      next?.focus({preventScroll:true});return;
     }
     if (action === "close-modal") return closeModal();
     if (action === "new-action") return showModal(actionForm(context.state, null, data.stone || "", data.step || ""));
@@ -212,7 +244,16 @@ export function createInteractionsController(context) {
     }
     if (action === "complete-week-action") return context.completeAction(data.id);
     if (action === "new-stone") return showModal(stoneForm());
-    if (action === "edit-stone") return showModal(stoneForm(context.state.stones.find(item => item.id === data.id)));
+    if (action === "edit-stone") {
+      const selector=`[data-identity-panels="${CSS.escape(data.id)}"]`;
+      const section=app.querySelector(selector);
+      if(section)setIdentityPanel(section,"");
+      const identity=context.state.stones.find(item=>item.id===data.id);
+      if(!identity)return;
+      const start=getCurrentWeek(context.state).start;
+      const completed=context.state.actions.filter(a=>a.stoneId===data.id && a.status==="done" && typeof a.completedAt==="string" && a.completedAt.slice(0,10)>=start).length;
+      return showModal(stoneForm(identity,completed));
+    }
     if(action==="new-goal"||action==="edit-goal"){
       const goal=context.state.goals.find(g=>g.id===data.id);
       if(action==="edit-goal"&&!goal)return;

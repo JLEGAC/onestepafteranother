@@ -1,7 +1,7 @@
 import {themeRewards, themeAvailable} from "./appearance.js";
 import { previousActions, searchPage, archivePage } from "./journey.js";
 import { attrText, language, languageSelect, tr, formatLocale } from "./i18n.js";
-import { symbolMark, symbolText } from "./ui/symbol-picker.js";
+import { customSymbol, symbolMark, symbolPicker, symbolText } from "./ui/symbol-picker.js";
 import { identityCards, identityIndex, identityDetail, identityForm, actionDependencyField } from "./identity-views.js";
 import { identityTitle, blockers, orderedActions } from "./identity.js";
 import { getCurrentWeek, mondayISO, stoneProgress, todayISO, weekEndISO } from "./data.js";
@@ -18,7 +18,7 @@ export function appShell(state, page, rewardPreview = false, returning = false) 
   const level = levelFor(state.xp.total);
   const tabs = [["home", "📊", tr("views.accueil")], ["vision", "🏝️", tr("views.vision")], ["cible", "🎯", tr("views.identites")], ["week", "🧭", tr("views.cap_hebdo")], ["habits", "🌱", tr("audit.habits")], ["more", "⋯", tr("audit.more")]];
   const activePage = page.startsWith("identity/") ? "cible" : page === "stones" ? "cible" : ["search","archive","tools","reserve"].includes(page) ? "more" : page;
-  return `<header class="topbar"><a class="brand" href="#home" data-page="home" aria-label="${attrText("views.un_pas_apres_l_autre_accueil")}"><img src="./logo.svg" alt="${attrText("views.un_pas_apres_l_autre")}"></a><div class="topbar-actions"><button class="xp-pill" data-page="progress"> <span aria-hidden="true">✨</span><span><b>${state.xp.total}</b> <small>${tr("views.xp")}</small></span><span class="level-mini">${tr("views.niv_1", level.level)}</span><span class="visually-hidden"> — ${tr("layout.progress")}</span></button><button class="header-icon" data-page="profile" aria-label="${attrText("views.profil")}">${avatarFor(state)}</button><button class="header-icon" data-page="settings" aria-label="${attrText("layout.settings")}">⚙</button><button class="header-icon" data-page="history" aria-label="${attrText("views.ouvrir_l_historique")}">📅</button></div></header>
+  return `<header class="topbar"><a class="brand" href="#home" data-page="home" aria-label="${attrText("views.un_pas_apres_l_autre_accueil")}"><img src="./logo.svg" alt="${attrText("views.un_pas_apres_l_autre")}"></a><div class="topbar-actions"><button class="xp-pill" data-page="progress"> <span aria-hidden="true">✨</span><span><b>${state.xp.total}</b> <small>${tr("views.xp")}</small></span><span class="level-mini">${tr("views.niv_1", level.level)}</span><span class="visually-hidden"> — ${tr("layout.progress")}</span></button><button class="header-icon" data-page="profile" aria-label="${attrText("views.profil")}">${esc(avatarFor(state))}</button><button class="header-icon" data-page="settings" aria-label="${attrText("layout.settings")}">⚙</button><button class="header-icon" data-page="history" aria-label="${attrText("views.ouvrir_l_historique")}">📅</button></div></header>
     <main id="page-content" tabindex="-1" class="page-content">${renderPage(state, page, rewardPreview, returning)}</main>
     <nav class="bottom-nav" aria-label="${attrText("views.navigation_principale")}">${tabs.map(([id, icon, label]) => `<button type="button" data-page="${id}" class="nav-item ${activePage === id ? "active" : ""}" aria-current="${activePage === id ? "page" : "false"}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav>`;
 }
@@ -211,9 +211,9 @@ function renderTools(state) {
 }
 
 const avatars = ["👤","🌱","🌿","🍀","🌻","🦊","🐦","🐢","🦋","🌙","⭐","🌊"];
-export const avatarFor = state => avatars.includes(state.profile.avatar)?state.profile.avatar:avatars[0];
+export const avatarFor = state => customSymbol(state.profile.avatar) || avatars[0];
 export function avatarForm(state) {
-  return modal(tr("layout.avatar"),`<form id="avatar-form"><fieldset><legend>${tr("layout.avatarChoose")}</legend><div class="avatar-choices">${avatars.map((avatar,index)=>`<label class="avatar-choice"><input type="radio" name="avatar" value="${avatar}" aria-label="${attrText("layout.avatarOption",index+1,avatar)}" ${avatar===avatarFor(state)?"checked":""}><span aria-hidden="true">${avatar}</span></label>`).join("")}</div></fieldset></form>`,`<button class="button button-primary" type="submit" form="avatar-form">${tr("views.enregistrer")}</button>`);
+  return modal(tr("layout.avatar"),`<form id="avatar-form">${symbolPicker({avatar:avatarFor(state)}, "avatar", avatars[0], avatars)}</form>`,`<button class="button button-primary" type="submit" form="avatar-form">${tr("views.enregistrer")}</button>`);
 }
 
 function progressionCard(state) {
@@ -226,7 +226,7 @@ function renderProgress(state) {
 }
 
 function renderProfile(state) {
-  return `<div class="page-title-row"><h1>${tr("views.profil")}</h1><button type="button" class="button button-outline profile-avatar" data-action="avatar"><span aria-hidden="true">${avatarFor(state)}</span>${tr("layout.avatar")}</button></div>
+  return `<div class="page-title-row"><h1>${tr("views.profil")}</h1><button type="button" class="button button-outline profile-avatar" data-action="avatar"><span aria-hidden="true">${esc(avatarFor(state))}</span>${tr("layout.avatar")}</button></div>
     ${progressionCard(state)}
     ${personalPreferences(state)}
     <section class="section profile-links"><a href="./presentation${language==="fr"?"":"."+language}.html">${tr("views.a_propos")}</a> · <a href="./confidentialite${language==="fr"?"":"."+language}.html">${tr("views.confidentialite")}</a></section>`;

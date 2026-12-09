@@ -131,3 +131,14 @@ test("weekly plan creation only counts weeks with activity and remembers them on
   state.weeks[2].retro={};
   assert.ok(collectAchievements(state).some(b=>b.id==="caps-prepares-2"));
 });
+
+test("overview counts only actual unlocks even during tester preview",()=>{
+  const state=createInitialState();
+  const html=renderRewardsPage(state,true);
+  const overview=html.slice(html.indexOf('id="reward-overview"'), html.indexOf('id="reward-pauses"'));
+  assert.match(overview,/1\/7/);
+  assert.match(overview,/0\/1/);
+  assert.match(overview,/Forêt/);
+  assert.match(overview,/Spirographe/);
+  assert.equal(overview.includes(achievementCards(state).find(b=>b.secret).description),false);
+});
