@@ -17,14 +17,24 @@ function withPolicy(html) {
  return html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
 }
 const virtual=new Map();
-const bundled=await build({entryPoints:['src/app.js'],bundle:true,format:'esm',target:'es2022',platform:'browser',external:['node:*'],define:{__PACKED_LOCALES__:'true'},minify:true,write:false});
-virtual.set('src/app.js',Buffer.from(bundled.outputFiles[0].contents));
-for(let i=all.length-1;i>=0;i--)if(all[i].startsWith('src/')&&all[i].endsWith('.js')&&all[i]!=='src/app.js')all.splice(i,1);
+const bundled=await build({entryPoints:['src/app.js'],bundle:true,splitting:true,format:'esm',outdir:'src',chunkNames:'reward-[name]-[hash]',target:'es2022',platform:'browser',external:['node:*'],define:{__PACKED_LOCALES__:'true'},minify:true,write:false});
+for(let i=all.length-1;i>=0;i--)if(all[i].startsWith('src/')&&all[i].endsWith('.js'))all.splice(i,1);
+for(const file of bundled.outputFiles){
+ const name=path.relative(root,file.path).split(path.sep).join('/');
+ virtual.set(name,Buffer.from(file.contents));all.push(name);
+}
 const registry=JSON.parse(await readFile('src/locales/languages.json','utf8'));
 for(const [lang,meta] of Object.entries(registry)){
  if(lang==='fr'||!meta.available)continue;
  const file='src/locales/'+lang+'/interface.json';
  const messages={...JSON.parse(await readFile('src/locales/fr/interface.json','utf8')),...JSON.parse(await readFile(file,'utf8'))};virtual.set(file,Buffer.from(JSON.stringify(messages)));
+ if(lang==='en'){
+  const manifest=JSON.parse(await readFile('manifest.json','utf8'));
+  const shortcutLabels=['views.mes_habitudes','views.cap_hebdo','views.ma_vision_2','views.mes_victoires'];
+  manifest.shortcuts.forEach((shortcut,i)=>{shortcut.name=messages[shortcutLabels[i]]||shortcut.name;});
+  Object.assign(manifest,{lang,name:messages['views.un_pas_apres_l_autre'],short_name:'One Step',description:messages['presentation.description']});
+  virtual.set('manifest.en.json',Buffer.from(JSON.stringify(manifest,null,2)+'\n'));all.push('manifest.en.json');
+ }
  for(const name of ['presentation','confidentialite']){
   const file=name+'.'+lang+'.html';virtual.set(file,Buffer.from(publicPage(await readFile(name+'.html','utf8'),name,lang,messages)));all.push(file);
  }

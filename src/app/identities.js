@@ -1,6 +1,6 @@
 import { tr } from "../i18n.js";
 import { symbolFields } from "../ui/symbol-picker.js";
-import { isAdminSpace } from "../identity-views.js";
+import { identityPillars, isAdminSpace } from "../identity-views.js";
 import { blockers, editError, stepActions } from "../identity.js";
 import { addXP } from "../gamification.js";
 import { newId } from "../data.js";
@@ -79,16 +79,23 @@ export function createIdentitiesController(context) {
     const existing=context.state.steps.find(s=>s.id===id);
     const record={...existing,id,stoneId:fd.get('stoneId'),pillarId:fd.get('pillarId'),parentStepId:fd.get('parentStepId')||'',...symbolFields(fd),title:fd.get('title').trim(),description:fd.get('description').trim(),dependsOnStepId:fd.get('dependsOnStepId')||''};
     if(!record.title)return formError(tr("app.precise_le_resultat_a_atteindre"));
-    const pillar=context.state.pillars.find(p=>p.id===record.pillarId&&p.stoneId===record.stoneId);if(!pillar)return formError(tr("app.choisis_un_pilier"));
-    const parent=context.state.steps.find(s=>s.id===record.parentStepId);if(parent)record.pillarId=parent.pillarId;
-    const goalId=parent?parent.goalId:fd.get("goalId");
+    const parent=context.state.steps.find(s=>s.id===record.parentStepId&&s.stoneId===record.stoneId);
+    if(parent)record.pillarId=parent.pillarId;
+    if(!identityPillars(context.state,record.stoneId).some(p=>p.id===record.pillarId))return formError(tr("app.choisis_un_pilier"));
+    let goalId=parent?parent.goalId:fd.get("goalId");
+    let newGoal;
+    if(!parent&&fd.has("newGoalTitle")){
+      const title=fd.get("newGoalTitle").trim();
+      if(!title||title.length>120)return formError(tr("board.goalName"));
+      goalId=newId("goal");
+      newGoal={id:goalId,pillarId:record.pillarId,title};
+    }
     if(!goalId)return formError(tr("board.chooseGoal"));
-    if(!context.state.goals.some(g=>g.id===goalId&&!g.archivedAt&&g.pillarId===record.pillarId))return formError(tr('board.mismatch'));
-    record.goalId=goalId||'';
-    disclosures.set(record.goalId,true);
-    const next={...context.state,steps:existing?context.state.steps.map(s=>s.id===id?record:s.parentStepId===id?{...s,pillarId:record.pillarId,goalId:record.goalId}:s):[...context.state.steps,record]};
+    if(!newGoal&&!context.state.goals.some(g=>g.id===goalId&&!g.archivedAt&&g.pillarId===record.pillarId))return formError(tr("board.mismatch"));
+    record.goalId=goalId;
+    const next={...context.state,goals:newGoal?[...context.state.goals,newGoal]:context.state.goals,steps:existing?context.state.steps.map(s=>s.id===id?record:s.parentStepId===id?{...s,pillarId:record.pillarId,goalId:record.goalId}:s):[...context.state.steps,record]};
     const error=editError(context.state,next);if(error)return formError(error);
-    context.state=next;disclosures.set(record.pillarId,true);disclosures.set(id,true);if(parent)disclosures.set(parent.id,true);
+    context.state=next;disclosures.set(record.goalId,true);disclosures.set(record.pillarId,true);disclosures.set(id,true);if(parent)disclosures.set(parent.id,true);
     await context.persist();closeModal();render();toast(existing?tr("app.etape_mise_a_jour"):tr("app.etape_ajoutee_tu_peux_maintenant_ajouter_ses_actions"));
   }
 

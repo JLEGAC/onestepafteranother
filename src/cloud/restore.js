@@ -4,6 +4,7 @@ import { dependencyError } from "../identity.js";
 export function mergeSnapshots(local,remote,prefer='local'){
  const conflicts=[];const key=v=>v&&typeof v==='object'?(v.id||v.key||JSON.stringify(v)):JSON.stringify(v);
  function join(a,b,path){
+  if(path==='collection.spunOn')return [a,b].filter(Boolean).sort().at(-1) ?? '';
   if(path==='achievements.lastOpen')return [a,b].filter(Boolean).sort().at(-1) ?? null;
   if(path==='achievements.events.pause')return [String(Math.max(Number(a?.[0])||0,Number(b?.[0])||0))];
   if(path.startsWith('achievements.earned.') && a && b)return {id:a.id,at:[a.at,b.at].filter(Boolean).sort()[0] ?? null};

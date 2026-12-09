@@ -480,3 +480,38 @@ canvas[data-advanced-board]{width:min(100%,24rem,51dvh)}
 .sequencer-grid button[aria-pressed=true]{background:var(--green-pale);border-color:var(--green);font-weight:750}
 .sequencer-grid button.current{box-shadow:inset 0 -3px var(--gold)}
 .sequencer-grid button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+.collection-box{margin-block:1rem;padding:clamp(.65rem,3vw,1.15rem);border:1px solid var(--line);border-radius:.9rem;background:var(--white)}
+.collection-box h3{margin:0 0 .45rem}
+.collection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.35rem),1fr));gap:.5rem}
+.collection-piece{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;min-width:0;padding:.5rem;background:var(--paper);border:1px solid var(--line);border-radius:.6rem;overflow-wrap:anywhere}
+.collection-piece .button{max-width:100%;margin-top:auto}
+.collection-tile{width:100%;display:grid;place-items:center;min-height:3.25rem;font-size:1.55rem;color:white;background:linear-gradient(145deg,var(--collection-paint),#233645);border-radius:.4rem}
+.collection-home-note{display:flex;gap:.55rem;align-items:center;margin-top:.7rem;padding:.45rem .65rem;background:var(--green-pale);border-inline-start:4px solid var(--collection-paint,var(--green));border-radius:.5rem;color:var(--ink)}
+.collection-options{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:.6rem}
+.collection-options label{min-width:0}
+.collection-options select{max-width:100%}
+.collection-wheel-wrap{margin:.8rem auto 1rem;width:min(100%,13rem);position:relative}
+.collection-wheel-wrap::before{content:"";position:absolute;z-index:1;top:-.4rem;left:calc(50% - .45rem);border-inline:.45rem solid transparent;border-top:.92rem solid var(--ink)}
+.collection-wheel{width:100%;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--segments));border:3px solid var(--line);position:relative}
+.collection-wheel span{font-size:clamp(.9rem,5vw,1.25rem);width:1.5rem;height:1.5rem;line-height:1.5rem;text-align:center;position:absolute;left:calc(50% - .75rem);top:calc(50% - .75rem);color:white;transform:rotate(var(--wedge)) translateY(-2.2rem) rotate(calc(-1 * var(--wedge)))}
+.collection-wheel.spun{animation:wheel-turn .65s cubic-bezier(.15,.55,.3,1) both;transform:rotate(var(--spin-to))}
+@keyframes wheel-turn{from{transform:rotate(0)}to{transform:rotate(var(--spin-to))}}
+@media(prefers-reduced-motion:reduce){.collection-wheel.spun{animation:none}}
+
+/* English wordmark uses the same footprints as the app icon. */
+.topbar .brand-wordmark{display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:750;font-size:clamp(16px,2.4vw,25px);line-height:1.04;white-space:nowrap}
+.topbar .brand-wordmark img{width:clamp(28px,4.4vw,44px);height:auto;flex:none}
+@media(max-width:420px){.topbar .brand-wordmark{gap:4px;font-size:14px}.topbar .brand-wordmark img{width:29px}}
+.step-goal-choice{display:grid;gap:8px}
+.step-goal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Fill the mobile app viewport while keeping the exit visible as content scrolls. */
+@media(max-width:679px),(max-width:950px) and (hover:none){
+  .reward-immersive.modal-backdrop[open]{padding:0;align-items:stretch}
+  .reward-immersive .modal-card{width:100%;height:100dvh;max-height:none;display:flex;flex-direction:column;overflow:hidden;border:0;border-radius:0}
+  .reward-immersive .modal-head{flex:none;padding-top:max(12px,env(safe-area-inset-top))}
+  .reward-immersive .modal-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+}
+.step-goal-choice [hidden],.victory-notification-options [hidden]{display:none}
+.victory-notification-options [data-victory-notify-status]:empty{display:none}

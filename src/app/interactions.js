@@ -1,3 +1,4 @@
+import { bindVictoryNotifications, showVictoryNotification } from "../pwa/victory-notifications.js";
 import { habitPaused } from "../habit-rhythm.js";
 import { recordAchievementEvent } from "../rewards/achievements.js";
 import { quickCapture, resumeForm, previousActions } from "../journey.js";
@@ -43,12 +44,7 @@ export function createInteractionsController(context) {
 
   function bindPageInteractions() {
     bindIdentityPanels();
-    const notify=app.querySelector('[data-victory-notify]');
-    if(notify)notify.onchange=async()=>{
-      try{if(notify.checked&&await Notification.requestPermission()!=="granted"){notify.checked=false;toast(tr("notify.denied"));}}
-      catch{notify.checked=false;toast(tr("notify.denied"));}
-      localStorage.setItem("upa-victory-alerts",notify.checked?"yes":"no");
-    };
+    bindVictoryNotifications(app);
     document.querySelector("[data-language]")?.addEventListener("change",e=>setPreference(e.target.value));
     document.querySelectorAll("[data-disclosure]").forEach(el=>el.addEventListener("toggle",()=>disclosures.set(el.dataset.disclosure,el.open)));
     document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", event => {
@@ -72,9 +68,7 @@ export function createInteractionsController(context) {
       const today = todayISO(); context.state.daily[today] ||= {}; context.state.daily[today].wins ||= []; context.state.daily[today].wins.unshift({ text: input, relatedType: relatedId ? relatedType : "", relatedId: relatedId || "" });
       if (addXP(context.state, 5, "victory", newId("win"))) celebrate(tr("app.5_xp_une_victoire_de_plus_dans_ton_livre_d_or"));
       await context.persist(); render();
-      if(localStorage.getItem("upa-victory-alerts")==="yes" && globalThis.Notification?.permission==="granted"){
-        navigator.serviceWorker?.getRegistration().then(r=>r?.showNotification(tr("notify.win"),{body:tr("notify.body"),icon:new URL("shortcut-wins.png",document.baseURI).href,tag:"upa-victory"})).catch(()=>{});
-      }
+      void showVictoryNotification();
     });
     document.querySelectorAll("[data-remove-win]").forEach(button => button.addEventListener("click", async () => {
       const wins = context.state.daily[todayISO()]?.wins || []; wins.splice(Number(button.dataset.removeWin), 1); await context.persist(); render();
@@ -168,12 +162,40 @@ export function createInteractionsController(context) {
     });
     const stepForm=modalRoot.querySelector("#step-form");
     stepForm?.addEventListener("submit", context.saveStepForm);
-    stepForm?.addEventListener("change", event=>{
-      const pillar=stepForm.elements.namedItem("pillarId"), goal=stepForm.elements.namedItem("goalId");
-      if(!pillar||!goal)return;
-      if(event.target===goal && goal.value) pillar.value=goal.selectedOptions[0].dataset.pillar;
-      if(event.target===pillar && goal.value && goal.selectedOptions[0].dataset.pillar!==pillar.value) goal.value="";
-    });
+    if(stepForm){
+      const {pillarId:pillar,goalId:goal,parentStepId:parent,newGoalTitle:draft}=stepForm.elements;
+      const toggle=stepForm.querySelector("[data-new-step-goal]");
+      const panel=stepForm.querySelector("#step-new-goal");
+      const detachHint=stepForm.querySelector("[data-detached-step-hint]");
+      let creating=false, previousParent="";
+      function syncGoal(){
+        const inherited=Boolean(parent.value);
+        const editing=creating&&!inherited;
+        toggle.hidden=inherited&&parent.tagName!=="SELECT";
+        detachHint.hidden=!editing||!previousParent;
+        toggle.textContent=tr(editing?"board.selectExistingGoal":"board.createGoal");
+        toggle.setAttribute("aria-expanded",String(editing));
+        panel.hidden=!editing;
+        draft.disabled=!editing;
+        draft.required=editing;
+        goal.hidden=editing||inherited;
+        goal.disabled=editing||inherited;
+        pillar.disabled=inherited;
+      }
+      toggle.addEventListener("click",()=>{
+        creating=!creating;
+        if(creating){previousParent=parent.value;parent.value="";}
+        else if(previousParent&&!parent.value){parent.value=previousParent;previousParent="";}
+        syncGoal();
+        (creating?draft:goal.hidden?parent:goal).focus();
+      });
+      stepForm.addEventListener("change", event=>{
+        if(event.target===goal && goal.value) pillar.value=goal.selectedOptions[0].dataset.pillar;
+        if(event.target===pillar && goal.value && goal.selectedOptions[0].dataset.pillar!==pillar.value) goal.value="";
+        if(event.target===parent){creating=false;previousParent="";syncGoal();}
+      });
+      syncGoal();
+    }
     modalRoot.querySelector("#pillar-form")?.addEventListener("submit", context.savePillarForm);
     modalRoot.querySelector("#vision-form")?.addEventListener("submit", context.saveVisionForm);
     modalRoot.querySelector("#story-form")?.addEventListener("submit", context.saveStoryForm);

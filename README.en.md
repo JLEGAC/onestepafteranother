@@ -1,6 +1,6 @@
 <a href="README.md"><img src="docs/images/flag-fr.svg" width="24" height="16" alt=""> Version française</a>
 
-# Un pas après l’autre
+# One Step at a Time
 
 What would you like to make time for this week? Start with one sentence about what matters to you, then choose one small action you can take today.
 
@@ -13,7 +13,7 @@ What would you like to make time for this week? Start with one sentence about wh
 3. Expand the goal, add a step and break it into a small action: “Write three opening lines”.
 4. Plan it for this week or leave it in your reserve. Your habits and victories help you see the progress you have made.
 
-The app runs without an account and works offline after it has cached the first visit. Export a JSON backup from Settings or use your own Dropbox. Your language choice is saved on this device. Changing it does not translate your writing.
+The app runs without an account and works offline after it has cached the first visit. Export a JSON backup from Profile or use your own Dropbox. Your language choice is saved on this device. Changing it does not translate your writing.
 
 ## About the project
 

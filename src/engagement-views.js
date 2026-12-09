@@ -1,3 +1,4 @@
+import { collectionBody } from "./rewards/collection-view.js";
 import { rewardOverview, renderRewardOverview } from "./rewards/overview.js";
 import { habitPaused, habitTarget } from "./habit-rhythm.js";
 import { achievementCards } from "./rewards/achievements.js";
@@ -192,7 +193,7 @@ export function renderRewardsPage(state, preview = false) {
     const date=b.date ? new Intl.DateTimeFormat(formatLocale,{dateStyle:"medium"}).format(new Date(b.date)) : tr("rewards.unknownDate");
     return `<article class="reward-journal-entry"><strong>${esc(b.icon)} ${esc(b.title)}</strong><small>${esc(date)}</small>${next?`<p>${tr("rewards.journalNext",esc(next.title), next.progress ?? 0, next.target)}</p>`:""}</article>`;
   }).join("");
-  const panels=[["reward-overview","rewards.overview"],["reward-pauses","rewards.experiences"],["reward-badges","rewards.overview.badges"],["reward-themes","rewards.overview.themes"],["reward-journal","rewards.journal"]];
+  const panels=[["reward-overview","rewards.overview"],["reward-pauses","rewards.experiences"],["reward-badges","rewards.overview.badges"],["reward-themes","rewards.overview.themes"],["reward-collection","rewards.collection.title"],["reward-journal","rewards.journal"]];
   return `<div class="page-title-row"><div><h1>${tr("engagement_views.mes_recompenses")}</h1></div><span class="tool-points">✨ ${state.xp.total}</span></div>
     ${preview ? `<p class="reward-preview-note" data-reward-preview><b>${tr("rewards.tester")}</b> · ${tr("rewards.testerNote")}</p>` : ""}
     <div class="reward-jumps" role="tablist" aria-label="${attrText("rewards.nav")}">${panels.map(([id,label],i)=>`<button type="button" class="button button-outline" role="tab" id="tab-${id}" data-reward-jump="${id}" aria-controls="${id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${tr(label)}</button>`).join("")}</div>
@@ -206,6 +207,7 @@ export function renderRewardsPage(state, preview = false) {
     }).join("")}
     <p data-badge-empty hidden>${tr("rewards.empty")}</p></section>
     <section class="section reward-section" id="reward-themes" role="tabpanel" aria-labelledby="tab-reward-themes" tabindex="-1" hidden><div class="section-heading"><h2>${tr("engagement_views.choisis_ton_ambiance")}</h2></div><div class="theme-grid">${themes}</div><p class="reward-theme-hint">${tr("engagement_views.de_nouvelles_ambiances_se_devoilent_avec_les_niveaux_te")}</p></section>
+    <section class="section reward-section" id="reward-collection" role="tabpanel" aria-labelledby="tab-reward-collection" tabindex="-1" hidden>${collectionBody(state.collection,{preview,today:todayISO(),level:level.level,rewards:availableRewards})}</section>
     <section class="section reward-section" id="reward-journal" role="tabpanel" aria-labelledby="tab-reward-journal" tabindex="-1" hidden><div class="section-heading"><h2>${tr("rewards.journal")}</h2></div>${journal || `<p>${tr("rewards.emptyJournal")}</p>`}</section>
     <button class="button button-outline wide" data-page="progress">${tr("layout.progressBack")}</button>`;
 }

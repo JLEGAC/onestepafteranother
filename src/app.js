@@ -180,6 +180,9 @@ function syncRoute() {
 }
 window.addEventListener("popstate", syncRoute);
 window.addEventListener("hashchange", syncRoute);
+navigator.serviceWorker?.addEventListener("message",event=>{
+  if(event.data?.type==="UPA_VICTORY_NOTIFICATION"&&!hasDraft())navigate(event.data.test?"profile":"wins");
+});
 
 document.addEventListener("visibilitychange", () => { if (document.hidden) revokeRewardPreview(); });
 window.addEventListener("pagehide", revokeRewardPreview);

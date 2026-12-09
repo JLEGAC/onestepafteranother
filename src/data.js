@@ -1,3 +1,4 @@
+import { normalizeCollection } from "./rewards/collection.js";
 import { normalizeAchievements } from "./rewards/achievements.js";
 import { validateBackupData } from "./backup-validation.js";
 import { tr } from "./i18n.js";
@@ -47,6 +48,7 @@ export function createInitialState() {
     challenges: [],
     capsules: [],
     achievements: normalizeAchievements(),
+    collection: normalizeCollection(),
     xp: { total: 0, events: [] },
     preferences: { autoUpdates: true, sound: false, reducedMotion: false, gentleReminders: true, theme: "forest", darkMode: false },
     reserveOrder: [],
@@ -92,6 +94,7 @@ export function normalizeState(input) {
   state.capsules = Array.isArray(input.capsules) ? input.capsules : [];
   state.tools = Array.isArray(input.tools) ? input.tools : [];
   state.achievements = normalizeAchievements(input.achievements);
+  state.collection = normalizeCollection(input.collection);
   state.preferences = { ...base.preferences, ...(input.preferences || {}) };
   state.reserveOrder = Array.isArray(input.reserveOrder) ? input.reserveOrder : [];
   const stepIds = new Set(state.steps.map(step => step.id));

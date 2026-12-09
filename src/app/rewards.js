@@ -1,12 +1,13 @@
-import { memoryEntries } from "../rewards/modules/surprises/index.js";
+import { bindCollection } from "../rewards/collection-view.js";
+import { memoryEntries } from "../rewards/memory-entries.js";
 import { createRewardFeedback } from "./reward-feedback.js";
 import { collectAchievements, nextAchievement, recordAchievementEvent } from "../rewards/achievements.js";
-import { createRewardAccess } from "../rewards/rewards.js";
+import { createRewardAccess, listRewards } from "../rewards/rewards.js";
 import { createRewardHost } from "../rewards/reward-host.js";
 import { applyAppearance, themeAvailable } from "../appearance.js";
 import { tr } from "../i18n.js";
 import { badgesFor, levelFor, themeRewards } from "../gamification.js";
-import { saveState } from "../data.js";
+import { saveState, todayISO } from "../data.js";
 import { modal } from "../views.js";
 
 export function createRewardsController(context) {
@@ -130,15 +131,26 @@ export function createRewardsController(context) {
     app.querySelector('[data-theme-setting][value="forest"]')?.addEventListener("click", () => {
       if (rewardAccess.pressForest()) render();
     });
-    app.querySelectorAll("[data-open-reward]").forEach(button => button.addEventListener("click", () => {
+    const openReward=id=>{
       if (context.page !== "rewards") return;
-      const id=button.dataset.openReward, preview=rewardAccess.active();
+      const preview=rewardAccess.active();
       const hooks=id==="spirograph" ? {
         opened: () => trackAchievement("spirograph"),
         creation: signature => trackAchievement("rosaces", signature)
       } : id==="memory" && !preview ? {memories:memoryEntries(context.state.daily)} : {};
       rewardHost.open(id, levelFor(context.state.xp.total).level, preview, hooks);
-    }));
+    };
+    app.querySelectorAll("[data-open-reward]").forEach(button => button.addEventListener("click", () => openReward(button.dataset.openReward)));
+    const collection=app.querySelector("#reward-collection");
+    if(collection)bindCollection(collection,{
+      read:()=>context.state.collection, open:openReward, preview:rewardAccess.active(),
+      level:levelFor(context.state.xp.total).level,rewards:listRewards(),today:todayISO,
+      save:state=>{
+        if(rewardAccess.active()||context.page!=="rewards")return;
+        context.state.collection=state;
+        track(saveState(context.state)).catch(()=>{});
+      }
+    });
     app.querySelectorAll("[data-preview-theme]").forEach(button => button.addEventListener("click", () => {
       if (context.page !== "rewards" || !rewardAccess.active()) return;
       const theme = themeRewards.find(item => item.enabled && item.id === button.dataset.previewTheme);

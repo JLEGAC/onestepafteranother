@@ -25,4 +25,4 @@ Avant de déplacer la production vers un domaine dédié : faire exporter les es
 - Place le module dans `src/rewards/modules/<identifiant>/index.js`, puis inscris son identifiant, son icône, son niveau et sa fonction de montage dans `src/rewards/rewards.js`.
 - Ajoute ses libellés dans les dictionnaires d’interface et ses styles, préfixés par le nom de la récompense, dans `styles.css`.
 - Monte l’activité dans le conteneur fourni et renvoie une fonction de nettoyage. Elle doit libérer les écouteurs, temporisations et animations. Le module ne reçoit pas l’état de progression.
-- Les modules importés sont inclus dans le bundle de la version et disponibles hors connexion après sa mise en cache. Vérifie le lancement normal et l’aperçu testeur : pour ce dernier, ouvre **Mes récompenses** et appuie 20 fois sur la vignette **Forêt**.
+- Les modules sont chargés à l’ouverture de la pause et font partie de la version mise en cache pour le mode hors connexion. Vérifie le lancement normal et l’aperçu testeur : pour ce dernier, ouvre **Mes récompenses** et appuie 20 fois sur la vignette **Forêt**.

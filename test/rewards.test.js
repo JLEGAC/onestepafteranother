@@ -1,3 +1,4 @@
+import { collectionItems, normalizeCollection, spinCollection, collectionPauses } from "../src/rewards/collection.js";
 import { settleSand,radialPoint } from "../src/rewards/modules/creative/canvas.js";
 import { MW, MH, walls, mazeStart, mazeKey, mazeTick, blocksStart, clearLines, blocksKey, roadStart, roadKey, roadTick } from "../src/rewards/modules/advanced/boards.js";
 import { jumpStart, jumpTick, flapStart, flapKey, flapTick, invaderStart, invaderTick, asteroidStart, asteroidTick } from "../src/rewards/modules/advanced/air.js";
@@ -375,4 +376,43 @@ test("mandala copies rotate around the chosen center",()=>{
   const p=radialPoint(14,8,Math.PI/2,10,8);
   assert.ok(Math.abs(p.x-10)<.00001);
   assert.ok(Math.abs(p.y-12)<.00001);
+});
+
+test("the collection wheel draws unique items with one real spin per local day",()=>{
+  const day="2026-04-04";
+  const first=spinCollection(undefined,day,{random:()=>0});
+  assert.equal(first.collection.spunOn,day);
+  assert.deepEqual(first.collection.owned,[first.item.id]);
+  assert.equal(spinCollection(first.collection,day),null);
+  const next=spinCollection(first.collection,"2026-04-05",{random:()=>0});
+  assert.notEqual(next.item.id,first.item.id);
+  assert.equal(spinCollection({owned:collectionItems.map(x=>x.id)},day),null);
+  const preview=spinCollection(first.collection,day,{preview:true,random:()=>0});
+  assert.equal(first.collection.owned.length,1);
+  assert.equal(preview.collection.spunOn,day);
+  assert.equal(preview.collection.owned.length,2);
+});
+
+test("collection restore keeps known items and forbids equipping an unowned decoration",()=>{
+  const s=createInitialState();
+  s.collection={owned:["dawn","fern","fern","prohibited"],decoration:"lantern",companion:true,spunOn:"x"};
+  assert.deepEqual(validateImport(exportObject(s)).collection,{owned:["dawn","fern"],decoration:"",companion:true,spunOn:""});
+  assert.equal(normalizeCollection({...s.collection,decoration:"fern"}).decoration,"fern");
+});
+
+test("the pause picker observes level and category except in tester mode",()=>{
+  const rewards=[{id:"spirograph",level:2},{id:"sequencer",level:33},{id:"frogger",level:22}];
+  assert.deepEqual(collectionPauses(rewards,2,false,"create").map(r=>r.id),["spirograph"]);
+  assert.deepEqual(collectionPauses(rewards,2,false,"play"),[]);
+  assert.deepEqual(collectionPauses(rewards,2,true,"play").map(r=>r.id),["frogger"]);
+});
+
+test("merging a backup retains the collection union and the latest spin day",()=>{
+  const local=createInitialState(),remote=structuredClone(local);
+  local.collection={...local.collection,owned:["fern"],spunOn:"2026-04-04"};
+  remote.collection={...remote.collection,owned:["orbit"],spunOn:"2026-04-05"};
+  const result=mergeSnapshots(local,remote);
+  assert.deepEqual(result.conflicts,[]);
+  assert.deepEqual(result.data.collection.owned,["fern","orbit"]);
+  assert.equal(result.data.collection.spunOn,"2026-04-05");
 });

@@ -71,3 +71,20 @@ self.addEventListener('fetch',event=>{
     try{return await fetch(request);}catch{return new Response('Ressource indisponible hors connexion.',{status:503});}
   })());
 });
+
+self.addEventListener('notificationclick',event=>{
+  const kind=event.notification.data?.kind;
+  if(kind!=='upa-victory'&&kind!=='upa-victory-test')return;
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const target=absolute(kind==='upa-victory-test'?'./#profile':'./#wins');
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const client=clients.find(c=>{
+      const url=new URL(c.url);
+      return url.href.startsWith(self.registration.scope)&&['','index.html'].includes(url.pathname.slice(new URL(self.registration.scope).pathname.length));
+    });
+    if(!client)return self.clients.openWindow(target);
+    await client.focus();
+    client.postMessage({type:'UPA_VICTORY_NOTIFICATION',test:kind==='upa-victory-test'});
+  })());
+});

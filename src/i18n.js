@@ -28,6 +28,14 @@ if(language!=='fr' && typeof __PACKED_LOCALES__==='undefined')messages={...await
 export const formatLocale=language==='fr'?'fr-FR':language;
 if(globalThis.document?.documentElement)document.documentElement.lang=language;
 export function tr(id,...values){return (messages[id]??id).replace(/\{(\d+)\}/g,(_,n)=>String(values[Number(n)-1]));}
+// The French manifest is the default until the active app language is known.
+const appManifest=globalThis.document?.querySelector?.('link[rel="manifest"]');
+if(appManifest && language==="en"){
+  document.title=tr('views.un_pas_apres_l_autre');
+  const description=document.querySelector('meta[name="description"]');
+  if(description)description.content=tr('presentation.description');
+  if(typeof __PACKED_LOCALES__!=='undefined')appManifest.href='manifest.en.json';
+}
 export function attrText(id,...values){return tr(id,...values).replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 export function setPreference(value){
   if(value!=='auto'&&!languages[value]?.available)return;

@@ -39,7 +39,7 @@ test("new navigation and dashboard follow the requested screen order", () => {
   const shell = appShell(state, "home");
   for (const label of ["Accueil", "Vision", "Identités", "Cap Hebdo", "Habitudes", "Plus"]) assert.ok(shell.includes(label));
   assert.equal(shell.includes("Cible"), false);
-  assert.ok(shell.includes("./logo.svg"));
+  assert.match(shell, /class="brand".*<img src="[^"]*\/logo\.svg" alt=""/);
   const home = renderPage(state, "home");
   const positions = ["Batterie", "MA VISION", "Mes habitudes", "Focus du jour", "Mes victoires"].map(label => home.indexOf(label));
   assert.ok(positions.every(position => position >= 0));

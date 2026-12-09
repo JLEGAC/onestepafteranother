@@ -69,6 +69,11 @@ async function diagnostics(error){
 let page=await context.newPage();
 const ready=async p=>{await p.waitForSelector('#page-content');};
 const rewardTab=async id=>page.locator('#tab-reward-'+id).click();
+const activityReady=(p,id)=>p.locator('[data-activity-mounted="'+id+'"]').waitFor();
+const launchReward=async(p,id)=>{
+ await p.locator('[data-open-reward="'+id+'"]').click();
+ await activityReady(p,id);
+};
 try {
  await page.goto(url+'?installer=1');await page.getByRole('dialog').waitFor();
  await page.getByRole('button',{name:'Fermer',exact:true}).click();
@@ -171,6 +176,21 @@ try {
  await page.locator('button[form="step-form"]').click();
  await page.locator('.identity-step .identity-step').filter({hasText:'Préparer le dossier bébé'}).waitFor();
  assert.equal(await page.locator('.identity-step .identity-step').count(),1);
+ await page.locator('.identity-step .identity-step [data-action="edit-step"]').click();
+ const editStep=page.locator('#step-form');
+ await editStep.locator('[data-new-step-goal]').click();
+ await editStep.locator('[data-detached-step-hint]').waitFor();
+ await editStep.locator('[name="newGoalTitle"]').fill('Projet abandonné');
+ await page.locator('dialog[open] [data-action="close-modal"]').click();
+ assert.equal(await page.locator('.board-goal').filter({hasText:'Projet abandonné'}).count(),0);
+ await page.locator('.identity-step .identity-step [data-action="edit-step"]').click();
+ await editStep.locator('[data-new-step-goal]').click();
+ await editStep.locator('[name="newGoalTitle"]').fill('Dossier prêt');
+ await editStep.locator('[name="description"]').fill('Le formulaire conserve cette précision');
+ await page.locator('button[form="step-form"]').click();
+ const inlineGoal=page.locator('.board-goal').filter({hasText:'Dossier prêt'});
+ await inlineGoal.getByText('Préparer le dossier bébé',{exact:true}).waitFor();
+ mark('✓ création d’un objectif depuis une étape, annulation et rattachement');
  await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/identites-mobile.png',fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.setViewportSize({width:1280,height:900});await page.screenshot({path:'test-results/identites-desktop.png',fullPage:true});
@@ -314,7 +334,7 @@ try {
  const reading=firstIdentity.locator('.board-goal').filter({hasText:'Lire ensemble'});
  assert.equal(await reading.locator('.pillar-number').getAttribute('title'),'Lecture');
  assert.match(await reading.locator('.pillar-number').innerText(),/2$/);
- assert.equal(await firstIdentity.locator('.identity-goals .board-goal').count(),2);
+ assert.equal(await firstIdentity.locator('.identity-goals .board-goal').count(),3);
  const pillar=page.locator('.pillar-chip[data-id]:not([data-id=""])').first();
  await pillar.click();
  assert.equal(await pillar.getAttribute('aria-pressed'),'true');
@@ -416,7 +436,7 @@ try {
  assert.equal(await page.locator('html').getAttribute('data-theme'),originalTheme);
  assert.equal(await page.locator('[data-preview-theme="lavender"]').evaluate(el=>el===document.activeElement),true);
  await rewardTab('pauses');
- await page.locator('[data-open-reward="grid"]').click();
+ await launchReward(page,'grid');
  const tiles=page.locator('[data-reveal-tile]');
  assert.equal(await tiles.count(),9);
  assert.equal(await page.locator('[data-reveal-reset]').isVisible(),false);
@@ -427,19 +447,19 @@ try {
  await page.locator('[data-reveal-reset]').click();
  assert.equal(await tiles.first().getAttribute('aria-disabled'),null);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="message"]').click();
+ await launchReward(page,'message');
  const card=page.locator('.reward-surprise-card');
  const initialMessage=await card.innerText();
  await page.locator('[data-next-surprise]').click();
  assert.notEqual(await card.innerText(),initialMessage);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="memory"]').click();
+ await launchReward(page,'memory');
  assert.match(await card.innerText(),/J’ai pris un moment pour moi aujourd’hui/);
  assert.equal(await card.getByText('J’ai organisé les papiers').count(),0);
  await page.keyboard.press('Escape');
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ grille, message et souvenir de démonstration hors connexion');
- await page.locator('[data-open-reward="simon"]').click();
+ await launchReward(page,'simon');
  const pads=page.locator('[data-simon-pad]');
  await page.locator('[data-simon-start]').click();
  const lit=page.locator('.simon-pad.is-lit');
@@ -448,7 +468,7 @@ try {
  await pads.nth(firstPad).click();
  assert.match(await page.locator('.reward-surprise-status').textContent(),/Manche 1 réussie/);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="lights"]').click();
+ await launchReward(page,'lights');
  const lights=page.locator('[data-lights-tile]');
  assert.equal(await lights.count(),25);
  for(const tile of [6,7,17,18])await lights.nth(tile).click();
@@ -457,7 +477,7 @@ try {
  assert.ok(await page.locator('[data-lights-tile][aria-pressed="true"]').count()>0);
  await page.keyboard.press('Escape');
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.locator('[data-open-reward="particles"]').click();
+ await launchReward(page,'particles');
  const trail=page.locator('canvas.reward-particles');
  const emptyTrail=await trail.evaluate(c=>c.toDataURL());
  await trail.press('ArrowRight');
@@ -471,7 +491,7 @@ try {
  await page.emulateMedia({reducedMotion:'no-preference'});
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ Simon, Lights Out et particules hors connexion ; progression inchangée');
- await page.locator('[data-open-reward="runner"]').click();
+ await launchReward(page,'runner');
  const runway=page.locator('[data-run-stage]');
  await runway.press('Space');
  await page.locator('[data-run-stage][data-phase="running"]').waitFor();
@@ -493,7 +513,7 @@ try {
  assert.equal(await runway.count(),0);
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ runner hors connexion : clavier, pause, collision, relance et sauvegarde intacte');
- await page.locator('[data-open-reward="snake"]').click();
+ await launchReward(page,'snake');
  const arcadeBoard=page.locator('[data-arcade-board]');
  const arcadeAction=page.locator('[data-arcade-action]');
  await arcadeAction.click();
@@ -503,7 +523,7 @@ try {
  await page.locator('[data-arcade-board][data-phase="paused"]').waitFor();
  await page.keyboard.press('Escape');
  for(const [id,score] of [['pong','Ordinateur : 0'],['breakout','Balles restantes : 3']]){
-  await page.locator('[data-open-reward="'+id+'"]').click();
+  await launchReward(page,id);
   await page.locator('[data-arcade-score]').filter({hasText:score}).waitFor();
   await arcadeAction.click();
   const surface=await arcadeBoard.boundingBox();
@@ -517,7 +537,7 @@ try {
  }
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ Snake, Pong et Breakout hors connexion, sans modifier la progression');
- await page.locator('[data-open-reward="pairs"]').click();
+ await launchReward(page,'pairs');
  const cards=page.locator('[data-pair-card]');
  assert.equal(await cards.count(),12);
  await cards.first().press('Enter');
@@ -527,13 +547,13 @@ try {
  await page.locator('[data-pairs-reset]').click();
  assert.equal(await page.locator('[data-pair-card][data-face="closed"]').count(),12);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="morpion"]').click();
+ await launchReward(page,'morpion');
  await page.locator('[data-morpion-cell]').first().click();
  await page.locator('[data-morpion-cell="4"][data-mark="O"]').waitFor();
  await page.locator('[data-morpion-reset]').click();
  assert.equal(await page.locator('[data-morpion-cell][data-mark=""]').count(),9);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="sokoban"]').click();
+ await launchReward(page,'sokoban');
  const warehouse=page.locator('[data-warehouse-board]');
  const playerStart=await warehouse.getAttribute('data-player');
  await warehouse.press('ArrowRight');
@@ -545,7 +565,7 @@ try {
  await page.keyboard.press('Escape');
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ Mémoire, Morpion et Sokoban hors connexion, sans modifier la progression');
- await page.locator('[data-open-reward="reaction"]').click();
+ await launchReward(page,'reaction');
  const pad=page.locator('[data-reaction-pad]');
  await pad.evaluate(b=>{b.click();b.click();});
  assert.equal(await pad.getAttribute('data-phase'),'early');
@@ -554,7 +574,7 @@ try {
  await pad.click();
  assert.match(await page.locator('[data-reflex-status]').textContent(),/Ton temps : [0-9]+ ms/);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="stack"]').click();
+ await launchReward(page,'stack');
  const reflexAction=page.locator('[data-reflex-action]');
  await reflexAction.evaluate(b=>{b.click();b.closest('[data-reward-content]').querySelector('[data-place-layer]').click();});
  assert.match(await page.locator('[data-reflex-status]').textContent(),/raté la tour/);
@@ -562,11 +582,11 @@ try {
  await reflexAction.click();
  assert.match(await page.locator('[data-reflex-status]').textContent(),/pause/);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="moles"]').click();
+ await launchReward(page,'moles');
  await reflexAction.evaluate(b=>{b.click();b.closest('[data-reward-content]').querySelector('[data-mole][data-active=true]').click();});
  assert.match(await page.locator('[data-reflex-score]').textContent(),/Taupes : 1/);
  await page.keyboard.press('Escape');
- await page.locator('[data-open-reward="catch"]').click();
+ await launchReward(page,'catch');
  await reflexAction.click();
  await page.locator('[data-reflex-score]').filter({hasText:'Attrapés : 1'}).waitFor();
  await page.locator('[data-reflex-board]').press('ArrowRight');
@@ -576,7 +596,7 @@ try {
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ Quatre jeux de réflexes hors connexion, sans modifier la progression');
  for(const [id,key] of [['pacman','ArrowRight'],['tetris','Space'],['frogger','ArrowUp'],['doodle','ArrowRight'],['flappy','Space'],['invaders','Space'],['bubbles','Space'],['asteroids','Space']]){
-  await page.locator('[data-open-reward="'+id+'"]').click();
+  await launchReward(page,id);
   const action=page.locator('[data-advanced-action]');
   const board=page.locator('[data-advanced-board]');
   await action.evaluate(button=>button.click());
@@ -590,7 +610,7 @@ try {
  mark('✓ Huit jeux d’arcade avancée hors connexion, sans modifier la progression');
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const id of ['sand','waves','lightdraw','mandala','illusions']){
-  await page.locator('[data-open-reward="'+id+'"]').click();
+  await launchReward(page,id);
   const drawing=page.locator('[data-creative-board]');
   const before=await drawing.evaluate(c=>c.toDataURL());
   if(id==='illusions'){
@@ -601,7 +621,7 @@ try {
   await page.keyboard.press('Escape');
  }
  for(const id of ['sequencer','spectrum']){
-  await page.locator('[data-open-reward="'+id+'"]').click();
+  await launchReward(page,id);
   const play=page.locator('[data-creative-play]');
   if(id==='sequencer'){
    const note=page.locator('[data-note="0"][data-step="0"]');
@@ -622,6 +642,23 @@ try {
  await page.emulateMedia({reducedMotion:'no-preference'});
  assert.deepEqual(await snapshot(),beforeRewards);
  mark('✓ Sept ateliers créatifs hors connexion, sans modifier la progression');
+ await rewardTab('collection');
+ const collection=page.locator('#reward-collection');
+ await collection.locator('[data-collection-spin]').click();
+ assert.match(await collection.locator('[data-collection-result]').textContent(),/Tu as trouvé/);
+ assert.equal(await collection.locator('[data-collection-spin]').isEnabled(),true);
+ await collection.locator('[data-decoration="fern"]').click();
+ assert.equal(await collection.locator('[data-decoration="fern"]').getAttribute('aria-pressed'),'true');
+ await collection.locator('[data-companion-toggle]').click();
+ await collection.locator('[data-collection-group]').selectOption('create');
+ await collection.locator('[data-collection-choice]').selectOption('sequencer');
+ await collection.locator('[data-collection-pause]').click();
+ await page.locator('[data-activity-mounted]').waitFor();
+ await page.locator('.sequencer-grid').waitFor();
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await snapshot(),beforeRewards);
+ await rewardTab('pauses');
+ mark('✓ Collection en mode test : roue, décoration, compagnon et pause sans écriture');
 
 
 
@@ -629,8 +666,12 @@ try {
 
 
 
- await spirograph.click();
+
+ await launchReward(page,"spirograph");
  const canvas=page.locator('.reward-spirograph canvas');
+ const immersive=page.locator('dialog.reward-immersive[open] .modal-card');
+ assert.equal(await immersive.evaluate(el=>Math.round(el.getBoundingClientRect().height)),844);
+ assert.equal(await immersive.locator('[data-action="close-modal"]').isVisible(),true);
  const image=await canvas.evaluate(c=>c.toDataURL());
  await page.locator('[data-petals]').press('ArrowRight');
  assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),image);
@@ -648,7 +689,7 @@ try {
  await tapForest(20);
  await tester.waitFor();
  await rewardTab('pauses');
- await spirograph.click();
+ await launchReward(page,"spirograph");
  await page.evaluate(()=>{
   Object.defineProperty(document,'hidden',{value:true,configurable:true});
   document.dispatchEvent(new Event('visibilitychange'));
@@ -670,8 +711,34 @@ try {
  await page.locator('.reward-experience').first().waitFor();
  assert.equal(await tester.count(),0);
  assert.deepEqual(await snapshot(),beforeRewards);
- await context.setOffline(false);
  mark('✓ ouverture hors connexion, testeur éphémère et sauvegarde inchangée');
+ await rewardTab('collection');
+ await collection.locator('[data-collection-spin]').evaluate(button=>{
+  const original=Math.random;Math.random=()=>.55;
+  try{button.click();}finally{Math.random=original;}
+ });
+ assert.equal(await collection.locator('[data-collection-spin]').isDisabled(),true);
+ assert.equal(await collection.locator('[data-collection-item="fern"]').getAttribute('data-owned'),'true');
+ await collection.locator('[data-decoration="fern"]').click();
+ await collection.locator('[data-companion-toggle]').click();
+ await page.waitForFunction(()=>new Promise(resolve=>{
+  const r=indexedDB.open('un-pas-apres-lautre',4);
+  r.onsuccess=()=>{const db=r.result;const q=db.transaction('workspace').objectStore('workspace').get('workspace');q.onsuccess=()=>{
+   const state=q.result?.state;
+   db.close();resolve(state?.collection?.decoration==='fern'&&state.collection.companion===true);
+  };q.onerror=()=>{db.close();resolve(false);};};
+  r.onerror=()=>resolve(false);
+ }));
+ await page.reload();
+ await rewardTab('collection');
+ assert.equal(await collection.locator('[data-collection-spin]').isDisabled(),true);
+ assert.equal(await collection.locator('[data-decoration="fern"]').getAttribute('aria-pressed'),'true');
+ await page.locator('.bottom-nav [data-page="home"]').click();
+ assert.match(await page.locator('.collection-home-note').innerText(),/Mousse/);
+ assert.equal((await snapshot()).workspace.xp.total,beforeRewards.workspace.xp.total);
+ mark('✓ Collection réelle hors connexion : tirage quotidien, choix conservés et progression inchangée');
+ await context.setOffline(false);
+
  version='b';
  await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update();});
  await page.locator('.update-banner:not([hidden])').waitFor();
@@ -800,7 +867,7 @@ try {
   await themePage.locator('.header-icon[data-page="profile"]').click();
   await themePage.locator('.xp-profile-card [data-page="rewards"]').click();
   await themePage.locator('#tab-reward-pauses').click();
-  await themePage.locator('[data-open-reward="memory"]').click();
+  await launchReward(themePage,'memory');
   await themePage.locator('.reward-surprise-card').getByText('J’ai pris un moment pour écrire').waitFor();
   assert.equal(await themePage.locator('[data-reward-preview]').count(),0);
   await themePage.keyboard.press('Escape');
@@ -822,6 +889,42 @@ try {
   await reopened.evaluate(()=>navigator.serviceWorker.ready);
   await reopened.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await reopened.reload();await ready(reopened);
+  // Headless Chromium can deny native notifications even with permission granted
+  // through CDP. Mock the two platform calls and inspect requests from the real UI.
+  await reopened.evaluate(()=>{
+   window.testVictoryNotifications=[];
+   let permission="default";
+   Object.defineProperty(Notification,"permission",{get:()=>permission,configurable:true});
+   Notification.requestPermission=async()=>permission="granted";
+   ServiceWorkerRegistration.prototype.showNotification=async function(title,options){
+    window.testVictoryNotifications.push({title,options});
+   };
+  });
+  await reopened.locator('.topbar [data-page="profile"]').click();
+  await reopened.locator('[data-victory-notify]').check();
+  await reopened.locator('[data-victory-notify-test]').click();
+  await reopened.waitForFunction(()=>window.testVictoryNotifications.some(n=>n.title==='Pas à Pas · Notification de test'&&n.options.tag==='upa-victory-test'));
+  await reopened.goto(url+'#home');await ready(reopened);
+  await reopened.locator('#win-form [name="win"]').fill('Une victoire de test');
+  await reopened.getByRole('button',{name:'Enregistrer ma victoire',exact:true}).click();
+  await reopened.waitForFunction(()=>window.testVictoryNotifications.some(n=>n.title==='Une victoire de plus !'&&n.options.tag==='upa-victory'));
+  await reopened.locator('.topbar [data-page="profile"]').click();
+  await reopened.locator('[data-language]').selectOption('en');
+  await reopened.waitForFunction(()=>document.title==='One Step at a Time');
+  const manifests=await reopened.evaluate(async()=>{
+    const read=path=>fetch(path).then(r=>r.json());
+    const [active,fr]=await Promise.all([read(document.querySelector('link[rel=manifest]').href),read('manifest.json')]);
+    return [active.name,active.id,fr.name,fr.id];
+  });
+  assert.deepEqual(manifests,['One Step at a Time','./','Un pas après l’autre','./']);
+  await reopening.setOffline(true);
+  await reopened.reload();await ready(reopened);
+  assert.equal(await reopened.title(),'One Step at a Time');
+  await reopening.setOffline(false);
+  await reopened.locator('[data-language]').selectOption('fr');
+  await reopened.waitForFunction(()=>document.title==='Un pas après l’autre');
+  mark('✓ appel de l’API de notification et nom d’installation selon la langue, y compris hors connexion');
+
   mark('DEBUG : recherche de la version B dans le contexte indépendant');
   version='b';
   await reopened.evaluate(async()=>{await (await navigator.serviceWorker.ready).update();});
