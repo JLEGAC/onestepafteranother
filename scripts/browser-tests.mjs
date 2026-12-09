@@ -241,7 +241,7 @@ try {
  assert.equal(await page.locator('[data-badge-family="secrets"]').isVisible(),false);
  await page.locator('[data-badge-family-filter]').selectOption('');
  await rewardTab('pauses');
- await page.locator('.reward-experience').waitFor();
+ await page.locator('.reward-experience').first().waitFor();
  await page.goBack();
  await page.locator('.xp-profile-card').waitFor();
  await page.locator('[data-action="avatar"]').click();
@@ -416,6 +416,219 @@ try {
  assert.equal(await page.locator('html').getAttribute('data-theme'),originalTheme);
  assert.equal(await page.locator('[data-preview-theme="lavender"]').evaluate(el=>el===document.activeElement),true);
  await rewardTab('pauses');
+ await page.locator('[data-open-reward="grid"]').click();
+ const tiles=page.locator('[data-reveal-tile]');
+ assert.equal(await tiles.count(),9);
+ assert.equal(await page.locator('[data-reveal-reset]').isVisible(),false);
+ await tiles.first().press('Enter');
+ assert.equal(await tiles.first().getAttribute('aria-disabled'),'true');
+ for(let i=1;i<9;i++)await tiles.nth(i).click();
+ assert.match(await page.locator('.reward-surprise-status').textContent(),/Paysage révélé/);
+ await page.locator('[data-reveal-reset]').click();
+ assert.equal(await tiles.first().getAttribute('aria-disabled'),null);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="message"]').click();
+ const card=page.locator('.reward-surprise-card');
+ const initialMessage=await card.innerText();
+ await page.locator('[data-next-surprise]').click();
+ assert.notEqual(await card.innerText(),initialMessage);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="memory"]').click();
+ assert.match(await card.innerText(),/J’ai pris un moment pour moi aujourd’hui/);
+ assert.equal(await card.getByText('J’ai organisé les papiers').count(),0);
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ grille, message et souvenir de démonstration hors connexion');
+ await page.locator('[data-open-reward="simon"]').click();
+ const pads=page.locator('[data-simon-pad]');
+ await page.locator('[data-simon-start]').click();
+ const lit=page.locator('.simon-pad.is-lit');
+ const firstPad=Number(await lit.getAttribute('data-simon-pad'));
+ await page.waitForFunction(()=>document.querySelector('[data-simon-pad]')?.getAttribute('aria-disabled')==='false');
+ await pads.nth(firstPad).click();
+ assert.match(await page.locator('.reward-surprise-status').textContent(),/Manche 1 réussie/);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="lights"]').click();
+ const lights=page.locator('[data-lights-tile]');
+ assert.equal(await lights.count(),25);
+ for(const tile of [6,7,17,18])await lights.nth(tile).click();
+ assert.match(await page.locator('.reward-surprise-status').textContent(),/Grille résolue en 4/);
+ await page.locator('[data-lights-next]').click();
+ assert.ok(await page.locator('[data-lights-tile][aria-pressed="true"]').count()>0);
+ await page.keyboard.press('Escape');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('[data-open-reward="particles"]').click();
+ const trail=page.locator('canvas.reward-particles');
+ const emptyTrail=await trail.evaluate(c=>c.toDataURL());
+ await trail.press('ArrowRight');
+ assert.notEqual(await trail.evaluate(c=>c.toDataURL()),emptyTrail);
+ await page.locator('[data-particles-clear]').click();
+ assert.equal(await trail.evaluate(c=>c.toDataURL()),emptyTrail);
+ const box=await trail.boundingBox();
+ await trail.dispatchEvent('pointerdown',{clientX:box.x+25,clientY:box.y+25,pointerType:'touch',buttons:1});
+ assert.notEqual(await trail.evaluate(c=>c.toDataURL()),emptyTrail);
+ await page.keyboard.press('Escape');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ Simon, Lights Out et particules hors connexion ; progression inchangée');
+ await page.locator('[data-open-reward="runner"]').click();
+ const runway=page.locator('[data-run-stage]');
+ await runway.press('Space');
+ await page.locator('[data-run-stage][data-phase="running"]').waitFor();
+ await runway.press('ArrowUp');
+ await page.locator('[data-run-pause]').click();
+ await page.locator('[data-run-stage][data-phase="paused"]').waitFor();
+ const pausedScore=await page.locator('[data-run-score]').textContent();
+ await runway.click();
+ await page.locator('[data-run-stage][data-phase="end"]').waitFor();
+ const finishedScore=await page.locator('[data-run-score]').textContent();
+ assert.notEqual(finishedScore,pausedScore);
+ const resetScore=await runway.evaluate(button=>{
+  button.click();
+  return button.closest('[data-reward-content]').querySelector('[data-run-score]').textContent;
+ });
+ assert.match(resetScore,/0 pas/);
+ await page.locator('[data-run-stage][data-phase="running"]').waitFor();
+ await page.keyboard.press('Escape');
+ assert.equal(await runway.count(),0);
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ runner hors connexion : clavier, pause, collision, relance et sauvegarde intacte');
+ await page.locator('[data-open-reward="snake"]').click();
+ const arcadeBoard=page.locator('[data-arcade-board]');
+ const arcadeAction=page.locator('[data-arcade-action]');
+ await arcadeAction.click();
+ await page.locator('[data-arcade-score]').filter({hasText:'Fruits : 1'}).waitFor();
+ await arcadeBoard.press('ArrowDown');
+ await arcadeAction.click();
+ await page.locator('[data-arcade-board][data-phase="paused"]').waitFor();
+ await page.keyboard.press('Escape');
+ for(const [id,score] of [['pong','Ordinateur : 0'],['breakout','Balles restantes : 3']]){
+  await page.locator('[data-open-reward="'+id+'"]').click();
+  await page.locator('[data-arcade-score]').filter({hasText:score}).waitFor();
+  await arcadeAction.click();
+  const surface=await arcadeBoard.boundingBox();
+  await page.mouse.move(surface.x+10,surface.y+20);
+  await page.mouse.down();
+  await page.mouse.move(surface.x+60,surface.y+50,{steps:4});
+  await page.mouse.up();
+  await arcadeAction.click();
+  await page.locator('[data-arcade-board][data-phase="paused"]').waitFor();
+  await page.keyboard.press('Escape');
+ }
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ Snake, Pong et Breakout hors connexion, sans modifier la progression');
+ await page.locator('[data-open-reward="pairs"]').click();
+ const cards=page.locator('[data-pair-card]');
+ assert.equal(await cards.count(),12);
+ await cards.first().press('Enter');
+ assert.equal(await cards.first().getAttribute('data-face'),'open');
+ await cards.nth(1).click();
+ assert.match(await page.locator('[data-reflection-status]').textContent(),/Essais : 1/);
+ await page.locator('[data-pairs-reset]').click();
+ assert.equal(await page.locator('[data-pair-card][data-face="closed"]').count(),12);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="morpion"]').click();
+ await page.locator('[data-morpion-cell]').first().click();
+ await page.locator('[data-morpion-cell="4"][data-mark="O"]').waitFor();
+ await page.locator('[data-morpion-reset]').click();
+ assert.equal(await page.locator('[data-morpion-cell][data-mark=""]').count(),9);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="sokoban"]').click();
+ const warehouse=page.locator('[data-warehouse-board]');
+ const playerStart=await warehouse.getAttribute('data-player');
+ await warehouse.press('ArrowRight');
+ assert.match(await page.locator('[data-reflection-status]').textContent(),/Toutes les caisses sont en place/);
+ await page.locator('[data-warehouse-undo]').click();
+ assert.equal(await warehouse.getAttribute('data-player'),playerStart);
+ await page.locator('[data-warehouse-next]').click();
+ assert.match(await page.locator('[data-reflection-status]').textContent(),/Tableau 2\/3/);
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ Mémoire, Morpion et Sokoban hors connexion, sans modifier la progression');
+ await page.locator('[data-open-reward="reaction"]').click();
+ const pad=page.locator('[data-reaction-pad]');
+ await pad.evaluate(b=>{b.click();b.click();});
+ assert.equal(await pad.getAttribute('data-phase'),'early');
+ await pad.press('Space');
+ await page.locator('[data-reaction-pad][data-phase="signal"]').waitFor();
+ await pad.click();
+ assert.match(await page.locator('[data-reflex-status]').textContent(),/Ton temps : [0-9]+ ms/);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="stack"]').click();
+ const reflexAction=page.locator('[data-reflex-action]');
+ await reflexAction.evaluate(b=>{b.click();b.closest('[data-reward-content]').querySelector('[data-place-layer]').click();});
+ assert.match(await page.locator('[data-reflex-status]').textContent(),/raté la tour/);
+ await reflexAction.click();
+ await reflexAction.click();
+ assert.match(await page.locator('[data-reflex-status]').textContent(),/pause/);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="moles"]').click();
+ await reflexAction.evaluate(b=>{b.click();b.closest('[data-reward-content]').querySelector('[data-mole][data-active=true]').click();});
+ assert.match(await page.locator('[data-reflex-score]').textContent(),/Taupes : 1/);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-open-reward="catch"]').click();
+ await reflexAction.click();
+ await page.locator('[data-reflex-score]').filter({hasText:'Attrapés : 1'}).waitFor();
+ await page.locator('[data-reflex-board]').press('ArrowRight');
+ await reflexAction.click();
+ assert.match(await page.locator('[data-reflex-status]').textContent(),/pause/);
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ Quatre jeux de réflexes hors connexion, sans modifier la progression');
+ for(const [id,key] of [['pacman','ArrowRight'],['tetris','Space'],['frogger','ArrowUp'],['doodle','ArrowRight'],['flappy','Space'],['invaders','Space'],['bubbles','Space'],['asteroids','Space']]){
+  await page.locator('[data-open-reward="'+id+'"]').click();
+  const action=page.locator('[data-advanced-action]');
+  const board=page.locator('[data-advanced-board]');
+  await action.evaluate(button=>button.click());
+  const before=await board.evaluate(c=>c.toDataURL());
+  await board.press(key);
+  await page.waitForFunction(previous=>document.querySelector('[data-advanced-board]').toDataURL()!==previous,before);
+  await page.keyboard.press('Escape');
+  assert.equal(await board.count(),0);
+ }
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ Huit jeux d’arcade avancée hors connexion, sans modifier la progression');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ for(const id of ['sand','waves','lightdraw','mandala','illusions']){
+  await page.locator('[data-open-reward="'+id+'"]').click();
+  const drawing=page.locator('[data-creative-board]');
+  const before=await drawing.evaluate(c=>c.toDataURL());
+  if(id==='illusions'){
+   await page.locator('[data-illusion-angle]').press('ArrowRight');
+   await page.locator('[data-illusion-switch]').click();
+  } else await drawing.press('Space');
+  assert.notEqual(await drawing.evaluate(c=>c.toDataURL()),before,id);
+  await page.keyboard.press('Escape');
+ }
+ for(const id of ['sequencer','spectrum']){
+  await page.locator('[data-open-reward="'+id+'"]').click();
+  const play=page.locator('[data-creative-play]');
+  if(id==='sequencer'){
+   const note=page.locator('[data-note="0"][data-step="0"]');
+   await note.press('Space');assert.equal(await note.getAttribute('aria-pressed'),'false');
+   await note.click();assert.equal(await note.getAttribute('aria-pressed'),'true');
+  }
+  await play.click();
+  await page.getByText('Lecture en cours.',{exact:true}).waitFor();
+  if(id==='sequencer')await page.locator('.sequencer-grid .current').first().waitFor();
+  else {
+   await page.locator('[data-spectrum-pitch]').press('ArrowRight');
+   await page.waitForFunction(()=>document.querySelector('[data-reward-content] canvas').getContext('2d').getImageData(0,0,640,350).data.some((v,i)=>i%4===3&&v>0));
+  }
+  await play.click();
+  assert.equal(await play.textContent(),'Lancer le son');
+  await page.keyboard.press('Escape');
+ }
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ assert.deepEqual(await snapshot(),beforeRewards);
+ mark('✓ Sept ateliers créatifs hors connexion, sans modifier la progression');
+
+
+
+
+
+
+
  await spirograph.click();
  const canvas=page.locator('.reward-spirograph canvas');
  const image=await canvas.evaluate(c=>c.toDataURL());
@@ -429,7 +642,7 @@ try {
  assert.equal(await canvas.count(),0);
  await page.goForward();
  await rewardTab('pauses');
- await page.locator('.reward-experience').waitFor();
+ await page.locator('.reward-experience').first().waitFor();
  assert.equal(await tester.count(),0);
  assert.equal(await spirograph.count(),0);
  await tapForest(20);
@@ -448,13 +661,13 @@ try {
  await page.locator('.bottom-nav [data-page="home"]').click();
  await page.goBack();
  await rewardTab('pauses');
- await page.locator('.reward-experience').waitFor();
+ await page.locator('.reward-experience').first().waitFor();
  assert.equal(await tester.count(),0);
  await tapForest(20);
  await tester.waitFor();
  await page.reload();
  await rewardTab('pauses');
- await page.locator('.reward-experience').waitFor();
+ await page.locator('.reward-experience').first().waitFor();
  assert.equal(await tester.count(),0);
  assert.deepEqual(await snapshot(),beforeRewards);
  await context.setOffline(false);
@@ -563,6 +776,7 @@ try {
       read.onsuccess=()=>{
         const record=read.result;
         record.state.achievements.lastOpen=new Date(Date.now()-4*86400000).toISOString();
+        record.state.xp.total=400;
         record.state.weeks.push({id:'2025-01-06',start:'2025-01-06',end:'2025-01-12',retro:null});
         store.put(record);
       };
@@ -583,6 +797,15 @@ try {
   await themePage.locator('.win-section [data-page="wins"]').click();
   await themePage.locator('.rhythm-souvenir').getByText('J’ai pris un moment pour écrire',{exact:false}).waitFor();
   mark('✓ retour après une pause et souvenir du Cap dans les victoires');
+  await themePage.locator('.header-icon[data-page="profile"]').click();
+  await themePage.locator('.xp-profile-card [data-page="rewards"]').click();
+  await themePage.locator('#tab-reward-pauses').click();
+  await themePage.locator('[data-open-reward="memory"]').click();
+  await themePage.locator('.reward-surprise-card').getByText('J’ai pris un moment pour écrire').waitFor();
+  assert.equal(await themePage.locator('[data-reward-preview]').count(),0);
+  await themePage.keyboard.press('Escape');
+  mark('✓ souvenir réel disponible au niveau 5 dans le parcours normal');
+
 
  } finally {await themeContext.close();}
  // Independently test closing ALL clients after deferring an update. Both

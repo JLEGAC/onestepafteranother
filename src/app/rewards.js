@@ -1,3 +1,4 @@
+import { memoryEntries } from "../rewards/modules/surprises/index.js";
 import { createRewardFeedback } from "./reward-feedback.js";
 import { collectAchievements, nextAchievement, recordAchievementEvent } from "../rewards/achievements.js";
 import { createRewardAccess } from "../rewards/rewards.js";
@@ -130,10 +131,13 @@ export function createRewardsController(context) {
       if (rewardAccess.pressForest()) render();
     });
     app.querySelectorAll("[data-open-reward]").forEach(button => button.addEventListener("click", () => {
-      if (context.page === "rewards") rewardHost.open(button.dataset.openReward, levelFor(context.state.xp.total).level, rewardAccess.active(), {
+      if (context.page !== "rewards") return;
+      const id=button.dataset.openReward, preview=rewardAccess.active();
+      const hooks=id==="spirograph" ? {
         opened: () => trackAchievement("spirograph"),
         creation: signature => trackAchievement("rosaces", signature)
-      });
+      } : id==="memory" && !preview ? {memories:memoryEntries(context.state.daily)} : {};
+      rewardHost.open(id, levelFor(context.state.xp.total).level, preview, hooks);
     }));
     app.querySelectorAll("[data-preview-theme]").forEach(button => button.addEventListener("click", () => {
       if (context.page !== "rewards" || !rewardAccess.active()) return;

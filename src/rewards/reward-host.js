@@ -14,7 +14,7 @@ export function createRewardHost({ root, modal, show }) {
     show(modal(tr("rewards." + id + ".title"), '<div data-reward-content></div>', "", tr("rewards.close")));
     const content = root.querySelector("[data-reward-content]");
     if (content) {
-      dispose = reward.mount(content, preview ? {} : hooks);
+      dispose = reward.mount(content, preview ? { preview: true } : hooks);
       if (!preview) hooks.opened?.();
     }
   }
