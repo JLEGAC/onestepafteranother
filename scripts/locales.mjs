@@ -1,11 +1,12 @@
+import {catalogue} from './catalogues.mjs';
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 const dir=new URL('../src/locales/',import.meta.url),read=async p=>JSON.parse(await readFile(new URL(p,dir),'utf8'));
-const fr=await read('fr/interface.json'),registry={fr:{label:'Français',available:true},en:{label:'English',available:false}};
+const fr=await catalogue('fr'),registry={fr:{label:'Français',available:true},en:{label:'English',available:false}};
 try { for(const [tag,v] of Object.entries(await read('languages.json'))) if(tag!=='fr' && /^[a-z]{2,3}$/.test(tag) && v?.available===false && typeof v.label==='string') registry[tag]={label:v.label,available:false}; } catch(e) { if(e.code!=='ENOENT') throw e; }
 for(const item of await readdir(dir,{withFileTypes:true})){
  if(!item.isDirectory())continue;
  const tag=item.name;if(!/^[a-z]{2,3}$/.test(tag))throw Error('Code de langue incorrect : '+tag);
- const dict=await read(tag+'/interface.json');
+ const dict=await catalogue(tag);
  const params=t=>[...t.matchAll(/\{\d+\}/g)].map(m=>m[0]).sort().join();
  for(const [k,v] of Object.entries(dict))if(!Object.hasOwn(fr,k)||typeof v!=='string'||params(fr[k])!==params(v))throw Error(tag+': clé ou paramètres invalides : '+k);
  const missing=Object.keys(fr).filter(k=>!(k in dict));

@@ -13,7 +13,7 @@ export async function showVictoryNotification(test=false){
     if(!registration?.active)return false;
     await registration.showNotification(tr(test?"notify.testTitle":"notify.win"),{
       body:tr(test?"notify.testBody":"notify.body"),
-      icon:new URL("icon-192.png",document.baseURI).href,
+      icon:new URL("assets/icons/icon-192.png",document.baseURI).href,
       tag:test?"upa-victory-test":"upa-victory",
       data:{kind:test?"upa-victory-test":"upa-victory"}
     });

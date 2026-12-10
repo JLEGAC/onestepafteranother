@@ -1,3 +1,4 @@
+import {catalogue} from './catalogues.mjs';
 import {publicPage} from "./public-pages.mjs";
 import "./locales.mjs";
 import { readFile,writeFile,mkdir,readdir,copyFile,rm } from 'node:fs/promises';
@@ -11,7 +12,10 @@ async function collect(dir){for(const e of await readdir(dir,{withFileTypes:true
 await import('./ambiances.mjs');
 await collect('src');
 await collect('styles');
+await collect('assets');
 await collect('docs/ia');
+// Les fragments sont des sources ; seul le catalogue assemblé est nécessaire à la PWA publiée.
+for(let i=all.length-1;i>=0;i--)if(/^src\/locales\/[a-z]{2,3}\/interface\/.+\.json$/.test(all[i]))all.splice(i,1);
 try { await collect('screenshots'); } catch {}
 for(const name of await readdir('.'))if(/\.(png|svg|css)$/.test(name)||name==='manifest.json'||['presentation.html','confidentialite.html'].includes(name))all.push(name);
 function withPolicy(html) {
@@ -20,6 +24,9 @@ function withPolicy(html) {
  return html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
 }
 const virtual=new Map();
+// Conserver les anciennes URL publiques des images pour les installations existantes.
+const legacyPaths=JSON.parse(await readFile('assets/legacy-paths.json','utf8'));
+for(const [legacy,source] of Object.entries(legacyPaths)){if(!/^[a-z0-9.-]+$/.test(legacy)||!source.startsWith('assets/'))throw Error('Alias de ressource invalide');virtual.set(legacy,await readFile(source));all.push(legacy);}
 const bundled=await build({entryPoints:['src/app.js'],bundle:true,splitting:true,format:'esm',outdir:'src',chunkNames:'reward-[name]-[hash]',target:'es2022',platform:'browser',external:['node:*'],define:{__PACKED_LOCALES__:'true'},minify:true,write:false});
 for(let i=all.length-1;i>=0;i--)if(all[i].startsWith('src/')&&all[i].endsWith('.js'))all.splice(i,1);
 for(const file of bundled.outputFiles){
@@ -27,10 +34,13 @@ for(const file of bundled.outputFiles){
  virtual.set(name,Buffer.from(file.contents));all.push(name);
 }
 const registry=JSON.parse(await readFile('src/locales/languages.json','utf8'));
+const french=await catalogue('fr');
+const frenchFile='src/locales/fr/interface.json';
+virtual.set(frenchFile,Buffer.from(JSON.stringify(french)));all.push(frenchFile);
 for(const [lang,meta] of Object.entries(registry)){
  if(lang==='fr'||!meta.available)continue;
  const file='src/locales/'+lang+'/interface.json';
- const messages={...JSON.parse(await readFile('src/locales/fr/interface.json','utf8')),...JSON.parse(await readFile(file,'utf8'))};virtual.set(file,Buffer.from(JSON.stringify(messages)));
+ const messages={...french,...await catalogue(lang)};virtual.set(file,Buffer.from(JSON.stringify(messages)));all.push(file);
  if(lang==='en'){
   const manifest=JSON.parse(await readFile('manifest.json','utf8'));
   const shortcutLabels=['views.mes_habitudes','views.cap_hebdo','views.ma_vision_2','views.mes_victoires'];
@@ -61,7 +71,7 @@ html=html.replace('<link rel="stylesheet" href="styles.css" />',()=>'<style>'+(a
 html=withPolicy(html);
 await writeFile('_site/index.html',html);await writeFile(`_site/${base}/index.html`,html);
 files.push({url:`./${base}/index.html`,integrity:'sha256-'+createHash('sha256').update(html).digest('base64')});
-for(const f of all.filter(f=>!f.includes('/')||f.startsWith('screenshots/'))){await mkdir(path.dirname(`_site/${f}`),{recursive:true});await writeFile(`_site/${f}`,await bytes(f));}
+for(const f of all.filter(f=>!f.includes('/')||f.startsWith('screenshots/')||f.startsWith('assets/'))){await mkdir(path.dirname(`_site/${f}`),{recursive:true});await writeFile(`_site/${f}`,await bytes(f));}
 let sw=await readFile('sw.js','utf8');
 sw=sw.replace("const RELEASE = 'development';",`const RELEASE = '${release}';`).replace('const FILES = [];',`const FILES = ${JSON.stringify(files)};`).replace("const SHELL = './index.html';",`const SHELL = './${base}/index.html';`);
 await writeFile('_site/sw.js',sw);

@@ -22,9 +22,14 @@ export function resolveLanguage(choice,preferred,registry=languages){
 }
 const preferred=()=>globalThis.navigator?.languages||[globalThis.navigator?.language||'fr'];
 export let language=resolveLanguage(readPreference(),preferred());
+async function loadMessages(tag) {
+ if(typeof __PACKED_LOCALES__!=='undefined')return json(tag+'/interface.json');
+ const parts=await json('catalogues.json'), results=await Promise.all(parts.map(part=>json(tag+'/interface/'+part+'.json')));
+ return Object.assign({},...results);
+}
 let messages;
-try{messages=await json(language+'/interface.json');}catch(error){if(language==='fr')throw error;language='fr';messages=await json('fr/interface.json');}
-if(language!=='fr' && typeof __PACKED_LOCALES__==='undefined')messages={...await json('fr/interface.json'),...messages};
+try{messages=await loadMessages(language);}catch(error){if(language==='fr')throw error;language='fr';messages=await loadMessages('fr');}
+if(language!=='fr' && typeof __PACKED_LOCALES__==='undefined')messages={...await loadMessages('fr'),...messages};
 export const formatLocale=language==='fr'?'fr-FR':language;
 if(globalThis.document?.documentElement)document.documentElement.lang=language;
 export function tr(id,...values){return (messages[id]??id).replace(/\{(\d+)\}/g,(_,n)=>String(values[Number(n)-1]));}
