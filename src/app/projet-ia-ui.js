@@ -4,11 +4,12 @@ import { saveState } from '../data.js';
 import { backupRecord, scope } from '../local-store.js';
 import { dropboxConnected, dropboxMode, safetyCopy } from '../cloud/dropbox.js';
 import { modal } from '../views.js';
+import { tr } from '../i18n.js';
 
 export function createProjectAIController(context) {
   const {escapeHTML:esc, showModal, closeModal, navigate, flushAll, toast} = context;
   let inputText = '', project, before, prepared, busy = false;
-  function show(body, footer='') { showModal(modal('Projet avec une IA',body,footer)); return context.modalRoot; }
+  function show(body, footer='') { showModal(modal(tr('projectAI.title'),body,footer)); return context.modalRoot; }
   function home() {
     const root=show('<p>Prépare une nouvelle identité avec l’IA de ton choix, puis importe ton projet ici.</p><p><button class="button button-outline" data-ai="guide">Partager les instructions</button> <button class="button button-primary" data-ai="import">Importer un projet</button></p><p class="form-hint">L’import ajoute une identité et conserve tes données existantes.</p>');
     root.querySelector('[data-ai=guide]').onclick=shareGuide;
@@ -19,15 +20,17 @@ export function createProjectAIController(context) {
       const url = new URL(import.meta.url.includes('/releases/') ? '../docs/ia/preparer-un-projet.md' : '../../docs/ia/preparer-un-projet.md', import.meta.url);
       const response=await fetch(url); if(!response.ok) throw Error('Instructions indisponibles.');
       const text=await response.text();
-      if(navigator.share && navigator.canShare) {
-        const file=new File([text],'preparer-un-projet.md',{type:'text/markdown'});
-        if(navigator.canShare({files:[file]})) {try {await navigator.share({files:[file],title:'Préparer un projet'});return;} catch(e){if(e.name==='AbortError')return;}}
-      }
-      try {await navigator.clipboard.writeText(text);toast('Instructions copiées : colle-les dans ton IA.','📋');}
-      catch {
-        const root=show('<p>Copie ce texte et transmets-le à ton IA.</p><textarea data-guide-text rows="12" style="width:100%"></textarea>');
-        const area=root.querySelector('textarea');area.value=text;area.focus();area.select();
-      }
+      const root=show('<p>Partage le fichier avec ton IA ou télécharge-le pour le joindre dans sa conversation.</p><button class="button button-primary" data-guide-share>Partager le fichier</button> <button class="button button-outline" data-guide-download>Télécharger le fichier</button> <button class="button button-outline" data-guide-copy>Copier les instructions</button><p data-guide-result role="status"></p>');
+      const file=new File([text],'preparer-un-projet.md',{type:'text/markdown'});
+      const result=root.querySelector('[data-guide-result]');
+      root.querySelector('[data-guide-share]').onclick=async()=>{
+        if(!navigator.share || !navigator.canShare?.({files:[file]})){result.textContent='Le partage de fichier n’est pas disponible. Télécharge le fichier pour le joindre à ton IA.';return;}
+        try{await navigator.share({files:[file],title:'Préparer un projet'});}catch(e){if(e.name!=='AbortError')result.textContent='Le partage a échoué. Tu peux télécharger le fichier.';}
+      };
+      root.querySelector('[data-guide-download]').onclick=()=>{
+        const objectURL=URL.createObjectURL(file),a=document.createElement('a');a.href=objectURL;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(objectURL),1000);
+      };
+      root.querySelector('[data-guide-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(text);result.textContent='Instructions copiées.';}catch{const area=document.createElement('textarea');area.value=text;root.querySelector('.modal-body').append(area);area.focus();area.select();result.textContent='Sélectionne et copie les instructions.';}};
     } catch(e) {alert(e.message);}
   }
   function edit(message='') {

@@ -96,12 +96,22 @@ export function mountRunner(root) {
     if(recoverFocus)stage.focus();
   }
   const landscape=root.querySelector("[data-run-landscape]");
+  let ownsFullscreen=false, ownsOrientation=false;
   landscape.addEventListener("click",async()=>{
     try {
-      const dialog=root.closest("dialog");
-      if(dialog?.requestFullscreen && !document.fullscreenElement) await dialog.requestFullscreen();
-      if(screen.orientation?.lock) await screen.orientation.lock("landscape");
-    } catch { status.textContent=t("landscapeHint"); }
+      if(!screen.orientation?.lock) throw new Error("unsupported");
+      if(!document.fullscreenElement) {
+        if(!document.documentElement.requestFullscreen) throw new Error("unsupported");
+        await document.documentElement.requestFullscreen();
+        ownsFullscreen=true;
+      }
+      await screen.orientation.lock("landscape");
+      ownsOrientation=true;
+      status.textContent="";
+    } catch {
+      if(ownsFullscreen && document.fullscreenElement) { await document.exitFullscreen().catch(()=>{}); ownsFullscreen=false; }
+      status.textContent=t("landscapeUnavailable");
+    }
   },options);
   stage.addEventListener("click",act,options);
   stage.addEventListener("keydown",event=>{
@@ -112,5 +122,5 @@ export function mountRunner(root) {
   pause.addEventListener("click",suspend,options);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend();},options);
   display("ready");
-  return ()=>{stop();events.abort();if(document.fullscreenElement===root.closest("dialog")){screen.orientation?.unlock?.();document.exitFullscreen?.().catch(()=>{});}};
+  return ()=>{stop();events.abort();if(ownsOrientation)screen.orientation?.unlock?.();if(ownsFullscreen && document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});};
 }

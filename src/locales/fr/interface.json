@@ -1789,8 +1789,11 @@
   "feedback.message": "Tu peux ouvrir une demande sur",
   "feedback.or": "si tu as un compte, ou",
   "feedback.email": "m’écrire par e-mail",
-  "projectAI.title": "Projet avec une IA",
+  "projectAI.title": "Créer avec l’IA",
   "projectAI.restore": "Restaurer la dernière copie locale",
   "rewards.runner.landscapeHint": "Pour mieux voir le parcours, tourne ton téléphone à l’horizontale.",
-  "rewards.runner.landscapeButton": "Mode paysage"
+  "rewards.runner.landscapeButton": "Mode paysage",
+  "rewards.runner.landscapeUnavailable": "Le mode paysage automatique est indisponible. Active la rotation automatique dans les réglages du téléphone, puis tourne-le.",
+  "discovery.tourButton": "Visite guidée",
+  "discovery.restartTour": "Recommencer depuis le début"
 }

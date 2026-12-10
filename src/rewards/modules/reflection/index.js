@@ -140,6 +140,15 @@ export function mountWarehouse(root){
     if(!Object.hasOwn(warehouseDirections,event.key))return;
     event.preventDefault();press(event.key);
   },options);
+  let swipeStart=null;
+  board.addEventListener("pointerdown",event=>{swipeStart={x:event.clientX,y:event.clientY};board.setPointerCapture?.(event.pointerId);},options);
+  board.addEventListener("pointerup",event=>{
+    if(!swipeStart)return;
+    const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;swipeStart=null;
+    if(Math.hypot(dx,dy)<20)return;
+    press(Math.abs(dx)>Math.abs(dy)?(dx>0?"ArrowRight":"ArrowLeft"):(dy>0?"ArrowDown":"ArrowUp"));
+  },options);
+  board.addEventListener("pointercancel",()=>{swipeStart=null;},options);
   root.querySelectorAll("[data-warehouse-direction]").forEach(b=>b.addEventListener("click",()=>press(b.dataset.warehouseDirection),options));
   undo.addEventListener("click",()=>{undoWarehouseMove(s);draw();if(undo.disabled)board.focus({preventScroll:true});},options);
   root.querySelector("[data-warehouse-reset]").addEventListener("click",reset,options);

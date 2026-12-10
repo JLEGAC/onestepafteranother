@@ -1,21 +1,35 @@
 import { attrText, tr } from "../../../i18n.js";
 
-const width=360,height=250;
+
 const colors=["#9ff4ce","#a9c5ff","#ebbbff","#ffd596"];
 const clamp=(value,max)=>Math.min(max-8,Math.max(8,value));
 
 export function mountParticles(root) {
-  root.className="reward-surprise";
+  let width=360,height=250;
+  root.className="reward-surprise reward-particles-layout";
   root.innerHTML=`<p>${tr("rewards.particles.intro")}</p>
     <canvas class="reward-particles" width="${width*2}" height="${height*2}" tabindex="0" aria-label="${attrText("rewards.particles.canvas")}"></canvas>
     <button class="button button-outline" type="button" data-particles-clear>${tr("rewards.particles.clear")}</button>`;
   const canvas=root.querySelector("canvas");
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
-  ctx.scale(2,2);
+
   const events=new AbortController(), options={signal:events.signal};
   const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
   let points=[], frame=0, previous=0, x=width/2, y=height/2, last=null;
+  function resize() {
+    const rect=canvas.getBoundingClientRect();
+    const nextWidth=Math.max(1,Math.round(rect.width)), nextHeight=Math.max(1,Math.round(rect.height));
+    const ratio=Math.min(window.devicePixelRatio || 1,2);
+    if(nextWidth===width && nextHeight===height && canvas.width===Math.round(width*ratio))return;
+    width=nextWidth;height=nextHeight;
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    x=clamp(x,width);y=clamp(y,height);
+    paint();
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+  if(observer)observer.observe(canvas);else window.addEventListener('resize',resize,options);
   function paint() {
     ctx.clearRect(0,0,width,height);
     for(const p of points) {
@@ -64,5 +78,6 @@ export function mountParticles(root) {
   function clear(){cancelAnimationFrame(frame);frame=0;previous=0;last=null;points=[];paint();}
   root.querySelector("[data-particles-clear]").addEventListener("click",clear,options);
   motion.addEventListener("change",clear,options);
-  return ()=>{clear();events.abort();};
+  resize();
+  return ()=>{observer?.disconnect();clear();events.abort();};
 }

@@ -521,3 +521,29 @@ canvas[data-advanced-board]{width:min(100%,24rem,51dvh)}
 .creative-board { box-sizing: border-box; max-width: 100%; }
 
 @media (orientation:landscape) { .runner-orientation-hint { display:none; } .reward-runner-stage canvas { max-height:55dvh; } }
+
+/* La surface de dessin suit l'espace disponible. */
+.reward-particles-layout .reward-particles {
+  width:100%; max-width:none; height:clamp(12rem,calc(100dvh - 18rem),48rem);
+  max-height:none; aspect-ratio:auto; box-sizing:border-box;
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .reward-particles-layout .reward-particles { height:clamp(10rem,calc(100dvh - 12rem),30rem); }
+}
+
+/* Associer les couleurs de texte et de surface des cartes d'habitudes. */
+html[data-mode="dark"] :is(.habit-today-card,.habit-calendar-section) { background:var(--white); color:var(--ink); border-color:var(--line); }
+html[data-mode="dark"] .habit-today-card>small { color:var(--muted); }
+html[data-mode="dark"] .habit-today-card>strong { color:var(--gold); }
+html[data-mode="dark"] .habit-calendar-section .weekday { color:var(--muted); }
+html[data-mode="dark"] .modal-head { background:var(--white); color:var(--ink); border-color:var(--line); }
+
+/* Les quatre directions forment une croix, les autres commandes restent en ligne. */
+.arcade-direction:has([data-arcade-arrow="ArrowUp"]):has([data-arcade-arrow="ArrowDown"]):has([data-arcade-arrow="ArrowLeft"]):has([data-arcade-arrow="ArrowRight"]),
+.arcade-direction:has([data-warehouse-direction="ArrowUp"]):has([data-warehouse-direction="ArrowDown"]):has([data-warehouse-direction="ArrowLeft"]):has([data-warehouse-direction="ArrowRight"]),
+.arcade-direction:has([data-advanced-key="up"]):has([data-advanced-key="down"]):has([data-advanced-key="left"]):has([data-advanced-key="right"]) {display:grid;grid-template-columns:repeat(3,minmax(44px,56px));justify-content:center}
+.arcade-direction :is([data-arcade-arrow="ArrowUp"],[data-warehouse-direction="ArrowUp"],[data-advanced-key="up"]){grid-column:2;grid-row:1}
+.arcade-direction :is([data-arcade-arrow="ArrowLeft"],[data-warehouse-direction="ArrowLeft"],[data-advanced-key="left"]){grid-column:1;grid-row:2}
+.arcade-direction :is([data-arcade-arrow="ArrowRight"],[data-warehouse-direction="ArrowRight"],[data-advanced-key="right"]){grid-column:3;grid-row:2}
+.arcade-direction :is([data-arcade-arrow="ArrowDown"],[data-warehouse-direction="ArrowDown"],[data-advanced-key="down"]){grid-column:2;grid-row:3}
+.warehouse-board{touch-action:none}

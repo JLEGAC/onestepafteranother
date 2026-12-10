@@ -65,8 +65,13 @@ export function createBackupController(context) {
   }
 
   function resetData() {
-    if (!confirm(tr("app.cette_action_effacera_les_donnees_de_cet_espace_et_sync"))) return;
-    context.state = createInitialState(); context.resetRewardFeedback(); context.persist().then(() => { render(); closeModal(); navigate("home", true); });
+    const phrase = "EFFACER MES DONNÉES";
+    showModal(modal("Effacer toutes mes données", `<p>Cette action réinitialise les données de cet espace sur cet appareil. Si la synchronisation Dropbox est active, la modification peut être synchronisée. Les sauvegardes déjà créées dans Dropbox ne sont pas supprimées par ce bouton.</p><p>Tu peux d’abord exporter une sauvegarde.</p><button class="button button-outline" type="button" data-reset-export>Exporter ma sauvegarde</button><label>Pour confirmer, saisis <strong>${phrase}</strong><input type="text" data-reset-confirm autocomplete="off"></label>`, `<button class="button button-outline" data-action="close-modal">Annuler</button><button class="button button-primary" type="button" data-reset-final disabled>Effacer mes données</button>`));
+    const input=context.modalRoot.querySelector('[data-reset-confirm]');
+    const button=context.modalRoot.querySelector('[data-reset-final]');
+    context.modalRoot.querySelector('[data-reset-export]').onclick=exportData;
+    input.oninput=()=>{button.disabled=input.value!==phrase;};
+    button.onclick=async()=>{if(input.value!==phrase||button.disabled)return;button.disabled=true;try{const next=createInitialState();await flushAll();await backupRecord(scope(),structuredClone(context.state));await saveState(next);context.state=next;context.resetRewardFeedback();closeModal();navigate("home",true);}catch(e){button.disabled=false;alert(e.message);}};
   }
 
   return { exportData, importData, confirmImport, restoreLocalBackup, resetData };
