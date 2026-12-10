@@ -19,8 +19,7 @@ for(let i=all.length-1;i>=0;i--)if(/^src\/locales\/[a-z]{2,3}\/interface\/.+\.js
 try { await collect('screenshots'); } catch {}
 for(const name of await readdir('.'))if(/\.(png|svg|css)$/.test(name)||name==='manifest.json'||['presentation.html','confidentialite.html'].includes(name))all.push(name);
 function withPolicy(html) {
- const hashes=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([,body])=>"'sha256-"+createHash("sha256").update(body).digest("base64")+"'");
- const policy=["default-src 'self'","script-src 'self' "+hashes.join(" "),"style-src 'self' 'unsafe-inline'","img-src 'self' data: blob:","connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com","object-src 'none'","base-uri 'none'","form-action 'self'"].join("; ");
+ const policy=["default-src 'self'","script-src 'self'","style-src 'self' 'unsafe-inline'","img-src 'self' data: blob:","connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com","object-src 'none'","base-uri 'none'","form-action 'self'"].join("; ");
  return html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
 }
 const virtual=new Map();

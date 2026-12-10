@@ -16,6 +16,9 @@ test('available catalogs follow browser priority and explicit choice',()=>{
  const registry={...languages,en:{available:true}};
  assert.equal(resolveLanguage('auto',['pt-PT','en-US','fr-FR'],registry),'en');
  assert.equal(resolveLanguage('fr',['en-US'],registry),'fr');
+ assert.equal(resolveLanguage('en\" onmouseover=\"alert(1)',['fr'],{'en\" onmouseover=\"alert(1)':{available:true}}),'fr');
+ assert.equal(resolveLanguage('constructor',['fr'],registry),'fr');
+ assert.equal(resolveLanguage('auto',['EN-us'],registry),'en');
 });
 test('localized examples retain IDs, filters, cross-references and missing French fields',async()=>{
  const base=await localizedData('exemples-visite'),one=base[0],local=overlayContent(base,[{id:one.id,titre:'TEST',usages:['different']}]);

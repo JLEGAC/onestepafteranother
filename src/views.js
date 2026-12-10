@@ -231,7 +231,7 @@ function renderProfile(state) {
   return `<div class="page-title-row"><h1>${tr("views.profil")}</h1><button type="button" class="button button-outline profile-avatar" data-action="avatar"><span aria-hidden="true">${esc(avatarFor(state))}</span>${tr("layout.avatar")}</button></div>
     ${progressionCard(state)}
     ${personalPreferences(state)}
-    <section class="section profile-links"><a href="./presentation${language==="fr"?"":"."+language}.html">${tr("views.a_propos")}</a> · <a href="./confidentialite${language==="fr"?"":"."+language}.html">${tr("views.confidentialite")}</a></section>`;
+    <section class="section profile-links"><a href="./presentation${language==="fr"?"":"."+esc(language)}.html">${tr("views.a_propos")}</a> · <a href="./confidentialite${language==="fr"?"":"."+esc(language)}.html">${tr("views.confidentialite")}</a></section>`;
 }
 
 function personalPreferences(state) {

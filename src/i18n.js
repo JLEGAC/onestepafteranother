@@ -16,7 +16,7 @@ export function readPreference(){try{return localStorage.getItem(key)||'auto';}c
 export function resolveLanguage(choice,preferred,registry=languages){
   for(const tag of choice==='auto'?preferred:[choice]){
     const code=String(tag).toLowerCase().split('-')[0];
-    if(registry[code]?.available)return code;
+    if(/^[a-z]{2,3}$/.test(code) && Object.hasOwn(registry,code) && registry[code]?.available)return code;
   }
   return 'fr';
 }
@@ -43,7 +43,7 @@ if(appManifest && language==="en"){
 }
 export function attrText(id,...values){return tr(id,...values).replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 export function setPreference(value){
-  if(value!=='auto'&&!languages[value]?.available)return;
+  if(value!=='auto' && (typeof value !== 'string' || !/^[a-z]{2,3}$/.test(value) || !Object.hasOwn(languages,value) || !languages[value]?.available))return;
   try{localStorage.setItem(key,value);}catch{return;}
   if(resolveLanguage(value,preferred())!==language)location.reload();
 }
