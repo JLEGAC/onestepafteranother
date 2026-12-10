@@ -23,6 +23,11 @@ test('le contrôle des palettes refuse une couleur illisible et un mode incomple
   assert.notEqual(fail.status,0);assert.match(fail.stderr,/lavender\/dark.*texte-principal/);
   delete palette.lavender.dark['texte-principal'];await writeFile(path,JSON.stringify(palette));
   assert.match(run().stderr,/variables manquantes/);
+  const initial=JSON.parse(await readFile('styles/ambiances.json','utf8'));
+  for(const [text,background] of [['texte-calendrier-50','fond-calendrier-50'],['icone-blue','fond-page'],['texte-secondaire','fond-creneau-midi'],['texte-danger','fond-carte']]){
+    const sample=structuredClone(initial);sample.lavender.dark[text]=sample.lavender.dark[background];
+    await writeFile(path,JSON.stringify(sample));assert.notEqual(run().status,0,text+' : contraste trop faible doit être refusé');
+  }
   const original=await readFile('styles/ambiances.json','utf8');
   await writeFile(path,original.replace('"forest": {','"forest": {}, "forest": {'));
   assert.match(run().stderr,/Clé répétée/);

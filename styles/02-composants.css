@@ -2,16 +2,16 @@
 :root[data-theme]:is([data-theme="night-grove"],[data-theme="quiet-paper"],[data-theme="blue-horizon"],[data-theme="soft-ink"]) :is(.checkin-card,.action-card,.bottom-nav,.week-progress,.identity-pillar,.identity-step,.settings-card){background:var(--white);border-color:var(--line)}
 :root[data-theme]:is([data-theme="night-grove"],[data-theme="quiet-paper"],[data-theme="blue-horizon"],[data-theme="soft-ink"]) :is(.button-primary,.round-add){background:var(--green);color:var(--paper)}
 :root[data-theme]:is([data-theme="night-grove"],[data-theme="quiet-paper"],[data-theme="blue-horizon"],[data-theme="soft-ink"]) :is(.nav-item.active,.button-soft,.vision-strip){background:var(--green-pale);color:var(--ink)}
-.theme-night-grove{background:#23362d;color:#dcf6cf}
-.theme-quiet-paper{background:#f1e4d2;color:#653f2d}
-.theme-blue-horizon{background:#314986;color:#f0f3ff}
-.theme-soft-ink{background:#303035;color:#f0d7b6}
+
+
+
+
 .bottom-nav [data-page="more"]{display:flex}
 :where(.journey-home,.identity-picker,#journey-results,.modal-card) :is(button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 html[data-mode="dark"] .bottom-nav .nav-item:not(.active){color:var(--ink)}
-:root:is([data-theme="night-grove"],[data-theme="soft-ink"]) .button-primary{color:#17211b;background:#c4dfbe}
-:root[data-theme="soft-ink"] .button-primary{color:#201f24;background:#e6cdae}
+
+
 :root:is([data-theme="night-grove"],[data-theme="soft-ink"]) .button-soft{background:var(--green-pale);color:var(--ink)}
 
 /* Compact identity cards; editing commands are available on demand. */
