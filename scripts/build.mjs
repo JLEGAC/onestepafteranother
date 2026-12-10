@@ -2,13 +2,15 @@ import {publicPage} from "./public-pages.mjs";
 import "./locales.mjs";
 import { readFile,writeFile,mkdir,readdir,copyFile,rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import path from 'node:path';
 const root=new URL('../',import.meta.url).pathname;
 process.chdir(root);
 const all=[];
 async function collect(dir){for(const e of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())await collect(p);else all.push(p);}}
+await import('./ambiances.mjs');
 await collect('src');
+await collect('styles');
 await collect('docs/ia');
 try { await collect('screenshots'); } catch {}
 for(const name of await readdir('.'))if(/\.(png|svg|css)$/.test(name)||name==='manifest.json'||['presentation.html','confidentialite.html'].includes(name))all.push(name);
@@ -52,7 +54,9 @@ await rm('_site',{recursive:true,force:true});await mkdir(`_site/${base}`,{recur
 const files=[];
 for(const f of all){const data=await bytes(f);await mkdir(path.dirname(`_site/${base}/${f}`),{recursive:true});await writeFile(`_site/${base}/${f}`,data);files.push({url:`./${base}/${f}`,alias:`./${f}`,integrity:'sha256-'+createHash('sha256').update(data).digest('base64')});}
 let html=await readFile('index.html','utf8');
-const awaitedCSS=(await readFile("styles.css","utf8")).replaceAll("./src/fonts/",base+"/src/fonts/");
+const cssFiles=["01-base.css","02-composants.css","03-recompenses.css","04-ambiances.css"];
+const sourceCSS=(await Promise.all(cssFiles.map(name=>readFile("styles/"+name,"utf8")))).join("\n").replaceAll("../src/fonts/",base+"/src/fonts/");
+const awaitedCSS=(await transform(sourceCSS,{loader:"css",minify:true})).code;
 html=html.replace('<link rel="stylesheet" href="styles.css" />',()=>'<style>'+(awaitedCSS)+'</style>').replace('src="src/app.js"',`src="${base}/src/app.js"`);
 html=withPolicy(html);
 await writeFile('_site/index.html',html);await writeFile(`_site/${base}/index.html`,html);

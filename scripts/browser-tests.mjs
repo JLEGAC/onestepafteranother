@@ -435,6 +435,29 @@ try {
  await page.keyboard.press('Escape');
  assert.equal(await page.locator('html').getAttribute('data-theme'),originalTheme);
  assert.equal(await page.locator('[data-preview-theme="lavender"]').evaluate(el=>el===document.activeElement),true);
+ // Chaque aperçu d’ambiance est vérifié sur ses couleurs CSS calculées.
+ for(const theme of ['forest','dawn','lavender','night-grove','quiet-paper','blue-horizon','soft-ink']){
+  await page.locator('[data-preview-theme="'+theme+'"]').click();
+  for(const mode of (['night-grove','soft-ink'].includes(theme)?['dark']:['light','dark'])){
+   await page.evaluate(mode=>{document.documentElement.dataset.mode=mode;},mode);
+   const report=await page.evaluate(()=>{
+    const luminance=color=>{
+     const m=color.match(/^rgba?\(([^)]+)\)$/);if(!m)throw Error('Couleur non analysable : '+color);
+     const x=m[1].split(',').map(Number);if(x.length===4 && x[3]!==1)throw Error('Fond transparent : '+color);
+     const rgb=x.slice(0,3).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+     return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+    };
+    return [['.reward-theme-sample p','.reward-theme-sample'],['.reward-theme-sample b','.reward-theme-sample'],['.modal-head .text-button','.modal-head']].map(([fg,bg])=>{
+     const foreground=getComputedStyle(document.querySelector(fg)).color;
+     const background=getComputedStyle(document.querySelector(bg)).backgroundColor;
+     const a=luminance(foreground),b=luminance(background);
+     return {fg,bg,foreground,background,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+    });
+   });
+   for(const item of report)assert.ok(item.ratio>=4.5,theme+'/'+mode+' '+JSON.stringify(item));
+  }
+  await page.keyboard.press('Escape');
+ }
  await rewardTab('pauses');
  await launchReward(page,'grid');
  const tiles=page.locator('[data-reveal-tile]');

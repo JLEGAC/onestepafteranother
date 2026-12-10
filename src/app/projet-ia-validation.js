@@ -12,7 +12,7 @@ const definitions = {
 };
 
 // JSON.parse accepte silencieusement les clés répétées. Les détecter sans modifier le contenu.
-function rejectDuplicateKeys(text) {
+export function rejectDuplicateKeys(text) {
   let i=0;
   const ws=()=>{while (/\s/.test(text[i]||'') && i<text.length) i++;};
   function string() {

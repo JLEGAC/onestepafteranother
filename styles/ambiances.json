@@ -1,0 +1,162 @@
+{
+  "forest": {
+    "nom": "Forêt",
+    "traduction": "gamification.forest",
+    "light": {
+      "fond-page": "#f7f5ef",
+      "fond-carte": "#fffefa",
+      "fond-accentue": "#e5eee8",
+      "texte-principal": "#22352f",
+      "texte-secondaire": "#506058",
+      "texte-lien": "#315c50",
+      "fond-bouton": "#315c50",
+      "texte-bouton": "#ffffff",
+      "contour": "#7b8982"
+    },
+    "dark": {
+      "fond-page": "#151b19",
+      "fond-carte": "#202925",
+      "fond-accentue": "#2a3c33",
+      "texte-principal": "#e7eee9",
+      "texte-secondaire": "#c0d0c7",
+      "texte-lien": "#a8d7bf",
+      "fond-bouton": "#a8d7bf",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  },
+  "dawn": {
+    "nom": "Aurore",
+    "traduction": "gamification.dawn",
+    "light": {
+      "fond-page": "#faf4ed",
+      "fond-carte": "#fffaf6",
+      "fond-accentue": "#f4e6dc",
+      "texte-principal": "#382820",
+      "texte-secondaire": "#665149",
+      "texte-lien": "#84432c",
+      "fond-bouton": "#84432c",
+      "texte-bouton": "#ffffff",
+      "contour": "#7b8982"
+    },
+    "dark": {
+      "fond-page": "#291d1a",
+      "fond-carte": "#392a25",
+      "fond-accentue": "#50372f",
+      "texte-principal": "#fff2e9",
+      "texte-secondaire": "#e4c9ba",
+      "texte-lien": "#f2c3ad",
+      "fond-bouton": "#f2c3ad",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  },
+  "lavender": {
+    "nom": "Lavande",
+    "traduction": "gamification.lavender",
+    "light": {
+      "fond-page": "#f6f4f8",
+      "fond-carte": "#fffefe",
+      "fond-accentue": "#ebe9f4",
+      "texte-principal": "#29253d",
+      "texte-secondaire": "#554f6a",
+      "texte-lien": "#554a80",
+      "fond-bouton": "#554a80",
+      "texte-bouton": "#ffffff",
+      "contour": "#7b8982"
+    },
+    "dark": {
+      "fond-page": "#201c2b",
+      "fond-carte": "#302b3d",
+      "fond-accentue": "#423b54",
+      "texte-principal": "#f4efff",
+      "texte-secondaire": "#d3c9e6",
+      "texte-lien": "#d2c2f2",
+      "fond-bouton": "#d2c2f2",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  },
+  "quiet-paper": {
+    "nom": "Papier doux",
+    "traduction": "audit.paper",
+    "light": {
+      "fond-page": "#f9f2e7",
+      "fond-carte": "#fffaf2",
+      "fond-accentue": "#f1e4d2",
+      "texte-principal": "#392f25",
+      "texte-secondaire": "#655747",
+      "texte-lien": "#653f2d",
+      "fond-bouton": "#653f2d",
+      "texte-bouton": "#ffffff",
+      "contour": "#7b8982"
+    },
+    "dark": {
+      "fond-page": "#29221b",
+      "fond-carte": "#372d24",
+      "fond-accentue": "#4e3d30",
+      "texte-principal": "#fff5e4",
+      "texte-secondaire": "#dccab5",
+      "texte-lien": "#f0c39b",
+      "fond-bouton": "#f0c39b",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  },
+  "blue-horizon": {
+    "nom": "Horizon bleu",
+    "traduction": "audit.indigo",
+    "light": {
+      "fond-page": "#eff2fa",
+      "fond-carte": "#fafbff",
+      "fond-accentue": "#e0e7f8",
+      "texte-principal": "#20294a",
+      "texte-secondaire": "#495477",
+      "texte-lien": "#314986",
+      "fond-bouton": "#314986",
+      "texte-bouton": "#ffffff",
+      "contour": "#7b8982"
+    },
+    "dark": {
+      "fond-page": "#171d33",
+      "fond-carte": "#25304d",
+      "fond-accentue": "#35436a",
+      "texte-principal": "#f0f3ff",
+      "texte-secondaire": "#c3cae4",
+      "texte-lien": "#b7c8ff",
+      "fond-bouton": "#b7c8ff",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  },
+  "night-grove": {
+    "nom": "Sous-bois nocturne",
+    "traduction": "audit.grove",
+    "dark": {
+      "fond-page": "#16241f",
+      "fond-carte": "#23362d",
+      "fond-accentue": "#314c3b",
+      "texte-principal": "#eff5e9",
+      "texte-secondaire": "#c0ccbb",
+      "texte-lien": "#acd5ad",
+      "fond-bouton": "#acd5ad",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  },
+  "soft-ink": {
+    "nom": "Encre douce",
+    "traduction": "audit.ink",
+    "dark": {
+      "fond-page": "#1f1f22",
+      "fond-carte": "#303035",
+      "fond-accentue": "#433e3c",
+      "texte-principal": "#f4f1ed",
+      "texte-secondaire": "#cbc5c0",
+      "texte-lien": "#e2c7a6",
+      "fond-bouton": "#e2c7a6",
+      "texte-bouton": "#161c1a",
+      "contour": "#82958a"
+    }
+  }
+}
