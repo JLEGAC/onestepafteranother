@@ -382,7 +382,7 @@ try {
  }),null,{timeout:10000});
  await page.reload();await ready(page);
  assert.equal(await page.locator('[data-setting="autoUpdates"]').isChecked(),false);
- await page.getByRole('button',{name:'Vérifier maintenant',exact:true}).click();
+ await page.getByRole('button',{name:'Vérifier les mises à jour',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#update-check-status')?.textContent.includes('à jour'));
  await page.locator('[data-setting="autoUpdates"]').check();
  await page.locator('.bottom-nav [data-page="home"]').click();
