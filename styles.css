@@ -515,3 +515,9 @@ canvas[data-advanced-board]{width:min(100%,24rem,51dvh)}
 }
 .step-goal-choice [hidden],.victory-notification-options [hidden]{display:none}
 .victory-notification-options [data-victory-notify-status]:empty{display:none}
+
+/* Les activités restent dans la largeur de la fenêtre, y compris dans une grille CSS. */
+.reward-surprise, [data-reward-content] { min-width: 0; max-width: 100%; }
+.creative-board { box-sizing: border-box; max-width: 100%; }
+
+@media (orientation:landscape) { .runner-orientation-hint { display:none; } .reward-runner-stage canvas { max-height:55dvh; } }

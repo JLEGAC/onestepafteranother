@@ -44,7 +44,7 @@ export function recordOpening(state, now = new Date()) {
 }
 
 function preparedCaps(state) {
-  const planned = new Set(state.actions.map(action=>action.weekId).filter(Boolean));
+  const planned = new Set(state.actions.filter(action=>!action.importedProject).map(action=>action.weekId).filter(Boolean));
   return state.weeks.filter(week=>week.objective?.trim() || week.retro || planned.has(week.id));
 }
 
@@ -53,15 +53,15 @@ function counts(state) {
   const cumulative = (reason, ids) => new Set([...xpRefs(reason), ...ids.map(id => reason + ":" + id)]).size;
   return {
     niveau: Math.floor(state.xp.total / 100) + 1,
-    identites: new Set([...(state.achievements?.created?.identites || []), ...state.stones.map(x=>x.id)]).size,
-    habitudes: new Set([...(state.achievements?.created?.habitudes || []), ...state.habits.map(x=>x.id)]).size,
+    identites: new Set([...(state.achievements?.created?.identites || []), ...state.stones.filter(x=>!x.importedProject).map(x=>x.id)]).size,
+    habitudes: new Set([...(state.achievements?.created?.habitudes || []), ...state.habits.filter(x=>!x.importedProject).map(x=>x.id)]).size,
     actions: cumulative("action", state.actions.filter(a => a.status === "done").map(a => a.id)),
     validations: Object.values(state.habitLogs).reduce((n, d) => n + Object.values(d || {}).filter(Boolean).length, 0),
     caps: cumulative("retro", state.weeks.filter(w => w.retro).map(w => w.id)),
     victoires: Math.max(xpRefs("victory").length + xpRefs("retro victory").length, Object.values(state.daily).reduce((n, d) => n + (d?.wins?.length || 0), 0)),
     vision: Number(Boolean(state.profile.vision?.trim() || xpRefs("vision").length)),
     "caps-prepares": new Set([...(state.achievements?.created?.["caps-prepares"] || []), ...preparedCaps(state).map(week=>week.id)]).size,
-    planification: Number(state.actions.some(a => a.weekId && a.plannedDate))
+    planification: Number(state.actions.some(a => !a.importedProject && a.weekId && a.plannedDate))
   };
 }
 
@@ -96,7 +96,7 @@ export function collectAchievements(state, { historical = false, now = new Date(
   const created = achievements.created ??= {identites:[],habitudes:[],"caps-prepares":[]};
   for (const [family,items] of [["identites",state.stones],["habitudes",state.habits],["caps-prepares",preparedCaps(state)]]) {
     const ids=new Set(created[family]);
-    for(const item of items) if(typeof item.id==="string") ids.add(item.id);
+    for(const item of items) if(!item.importedProject && typeof item.id==="string") ids.add(item.id);
     created[family]=[...ids];
   }
   const {earned}=achievements;

@@ -9,6 +9,7 @@ process.chdir(root);
 const all=[];
 async function collect(dir){for(const e of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())await collect(p);else all.push(p);}}
 await collect('src');
+await collect('docs/ia');
 try { await collect('screenshots'); } catch {}
 for(const name of await readdir('.'))if(/\.(png|svg|css)$/.test(name)||name==='manifest.json'||['presentation.html','confidentialite.html'].includes(name))all.push(name);
 function withPolicy(html) {

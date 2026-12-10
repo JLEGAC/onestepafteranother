@@ -1784,5 +1784,13 @@
   "notify.enabled": "Notifications enabled. You can try them here.",
   "rewards.loadingActivity": "Loading your break…",
   "rewards.activityUnavailable": "This break could not load. Close it and try again.",
-  "board.goalDetachesStep": "Saving moves this step out of its parent step and directly under the new goal."
+  "board.goalDetachesStep": "Saving moves this step out of its parent step and directly under the new goal.",
+  "feedback.title": "A problem or an idea?",
+  "feedback.message": "You can open a request on",
+  "feedback.or": "if you have an account, or",
+  "feedback.email": "email me",
+  "projectAI.title": "Project with AI",
+  "projectAI.restore": "Restore the latest local backup",
+  "rewards.runner.landscapeHint": "Turn your phone sideways for a wider view.",
+  "rewards.runner.landscapeButton": "Landscape mode"
 }

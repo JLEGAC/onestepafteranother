@@ -627,7 +627,7 @@
   "views.mises_a_jour": "Mises à jour",
   "views.verifier_automatiquement_les_mises_a_jour_a_l_ouverture": "Vérifier automatiquement les mises à jour à l’ouverture",
   "views.la_verification_automatique_ne_t_impose_pas_d_installer": "La vérification automatique ne t’impose pas d’installer une nouvelle version.",
-  "views.verifier_maintenant": "Vérifier maintenant",
+  "views.verifier_maintenant": "Vérifier les mises à jour",
   "views.le_navigateur_peut_aussi_rechercher_une_mise_a_jour_de": "Le navigateur peut aussi rechercher une mise à jour de son côté.",
   "views.a_propos": "À propos",
   "views.confidentialite": "Confidentialité",
@@ -1784,5 +1784,13 @@
   "notify.enabled": "Notifications activées. Tu peux faire un essai ici.",
   "rewards.loadingActivity": "Chargement de la pause…",
   "rewards.activityUnavailable": "Cette pause n’a pas pu se charger. Ferme-la et réessaie.",
-  "board.goalDetachesStep": "En enregistrant, cette étape sera détachée de son étape parente et placée directement dans le nouvel objectif."
+  "board.goalDetachesStep": "En enregistrant, cette étape sera détachée de son étape parente et placée directement dans le nouvel objectif.",
+  "feedback.title": "Un problème ou une idée ?",
+  "feedback.message": "Tu peux ouvrir une demande sur",
+  "feedback.or": "si tu as un compte, ou",
+  "feedback.email": "m’écrire par e-mail",
+  "projectAI.title": "Projet avec une IA",
+  "projectAI.restore": "Restaurer la dernière copie locale",
+  "rewards.runner.landscapeHint": "Pour mieux voir le parcours, tourne ton téléphone à l’horizontale.",
+  "rewards.runner.landscapeButton": "Mode paysage"
 }

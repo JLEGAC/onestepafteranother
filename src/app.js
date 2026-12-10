@@ -14,6 +14,7 @@ import { initUpdates } from "./pwa/updates.js";
 import { createPlanningController } from "./app/planning.js";
 import { createIdentitiesController } from "./app/identities.js";
 import { createEngagementController } from "./app/engagement.js";
+import { createProjectAIController } from "./app/projet-ia-ui.js";
 import { createBackupController } from "./app/backup.js";
 import { createRewardsController } from "./app/rewards.js";
 import { createInteractionsController } from "./app/interactions.js";
@@ -56,7 +57,7 @@ const context = {
 // Controllers share the current workspace through context; each owns its feature state.
 for (const createController of [
   createPlanningController, createIdentitiesController, createEngagementController,
-  createBackupController, createRewardsController, createInteractionsController
+  createBackupController, createProjectAIController, createRewardsController, createInteractionsController
 ]) Object.assign(context, createController(context));
 const { bindModalInteractions, bindPageInteractions, clearRewardModal, drawAppearance, exportData, handleAction, persist, revokeRewardPreview, rewardAccess, trackAchievement } = context;
 

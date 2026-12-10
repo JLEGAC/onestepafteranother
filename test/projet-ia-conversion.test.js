@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createInitialState, normalizeState } from '../src/data.js';
+import { prepareProject } from '../src/app/projet-ia-conversion.js';
+import { collectAchievements } from '../src/rewards/achievements.js';
+test('import construit les liens sur une copie sans attribuer de récompenses', () => {
+  const state=createInitialState(), before=JSON.stringify(state);
+  const project={identite:{nom:'Autrice',habitudes:[{nom:'Lire',foisParSemaine:2}],piliers:[{nom:'Écriture',objectifs:[{nom:'Roman',etapes:[{nom:'Préparer',petitsPas:[{nom:'Idées'}]}]}]}]}};
+  const {state:next,stoneId}=prepareProject(state,project);
+  assert.equal(JSON.stringify(state),before);
+  assert.equal(next.pillars.at(-1).stoneId,stoneId);
+  assert.equal(next.goals.at(-1).pillarId,next.pillars.at(-1).id);
+  assert.equal(next.steps.at(-1).goalId,next.goals.at(-1).id);
+  assert.equal(next.actions[0].stepId,next.steps.at(-1).id);
+  assert.equal(next.habits[0].linkedStoneId,stoneId);
+  assert.equal(next.actions[0].status,'reserve');
+  assert.equal(next.xp.total,state.xp.total);
+  const normalized=normalizeState(next);
+  collectAchievements(normalized,{historical:true});
+  assert.deepEqual(normalized.achievements.earned,state.achievements.earned);
+});
+test('une date hors semaine doit être acceptée pour être mise en réserve', () => {
+  const state=createInitialState(), before=JSON.stringify(state);
+  const project={identite:{nom:'A',piliers:[{nom:'P',objectifs:[{nom:'O',etapes:[{nom:'E',petitsPas:[{nom:'Action',planification:{date:'2001-01-01',creneau:'matin'}}]}]}]}]}};
+  assert.equal(prepareProject(state,project).outside.length,1);
+  assert.equal(JSON.stringify(state),before);
+  const result=prepareProject(state,project,{outsideWeekToReserve:true});
+  assert.equal(result.state.actions[0].status,'reserve');
+  assert.equal(result.state.actions[0].plannedDate,'');
+});

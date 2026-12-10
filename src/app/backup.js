@@ -5,7 +5,7 @@ import { mergeSnapshots, checkRestore } from "../cloud/restore.js";
 import { dropboxConnected, dropboxMode, safetyCopy } from "../cloud/dropbox.js";
 import { createInitialState, exportObject, saveState, todayISO, validateImport } from "../data.js";
 import { modal } from "../views.js";
-import { backupRecord, scope } from "../local-store.js";
+import { backupRecord, listBackups, scope } from "../local-store.js";
 
 export function createBackupController(context) {
   const { closeModal, escapeHTML, flushAll, navigate, render, showModal, toast, track } = context;
@@ -48,10 +48,26 @@ export function createBackupController(context) {
     }catch(e){alert(e.message);}
   }
 
+  async function restoreLocalBackup() {
+    try {
+      const backups = (await listBackups()).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+      if (!backups.length) return alert("Aucune copie locale disponible.");
+      const copy=backups[0];
+      if (!confirm("Restaurer la copie du "+new Date(copy.createdAt).toLocaleString()+" ? Toutes les modifications faites depuis seront remplacées.")) return;
+      const before=structuredClone(context.state);
+      const next=checkRestore(validateImport(exportObject(copy.state)));
+      await flushAll();
+      await backupRecord(scope(),before);
+      if(dropboxMode()){if(!dropboxConnected())throw Error("Reconnecte Dropbox pour créer la copie de sécurité.");await safetyCopy(before);}
+      if(JSON.stringify(before)!==JSON.stringify(context.state))throw Error("Tes données ont changé. Recommence la restauration.");
+      await saveState(next);context.state=next;context.resetRewardFeedback();closeModal();navigate("home",true);toast("Copie restaurée.","⬆");
+    } catch(e) {alert(e.message);}
+  }
+
   function resetData() {
     if (!confirm(tr("app.cette_action_effacera_les_donnees_de_cet_espace_et_sync"))) return;
     context.state = createInitialState(); context.resetRewardFeedback(); context.persist().then(() => { render(); closeModal(); navigate("home", true); });
   }
 
-  return { exportData, importData, confirmImport, resetData };
+  return { exportData, importData, confirmImport, restoreLocalBackup, resetData };
 }

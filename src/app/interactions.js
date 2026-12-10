@@ -215,6 +215,8 @@ export function createInteractionsController(context) {
   }
 
   async function handleAction(action, data = {}) {
+    if (action === "restore-local-backup") return context.restoreLocalBackup();
+    if (action === "project-ai") return context.openProjectAI();
     if (action === "quick-action") return showModal(quickCapture());
     if (action === "resume-week") return showModal(resumeForm(context.state));
     if (action === "archive-item") {

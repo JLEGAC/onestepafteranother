@@ -43,7 +43,7 @@ export function mountRunner(root) {
   const title=tr("rewards.runner.title");
   const t=(key,...args)=>tr("rewards.runner."+key,...args);
   root.className="reward-surprise";
-  root.innerHTML=`<p>${t("intro")}</p>
+  root.innerHTML=`<p>${t("intro")}</p><p class="runner-orientation-hint">${t("landscapeHint")}</p><button type="button" class="button button-outline" data-run-landscape>${t("landscapeButton")}</button>
     <div class="reward-runner-score"><span data-run-score></span><span data-run-best></span></div>
     <button class="reward-runner-stage" type="button" data-run-stage aria-describedby="runner-status">
       <canvas width="${trackWidth*2}" height="${height*2}" aria-hidden="true"></canvas>
@@ -95,6 +95,14 @@ export function mountRunner(root) {
     stop();display("paused");
     if(recoverFocus)stage.focus();
   }
+  const landscape=root.querySelector("[data-run-landscape]");
+  landscape.addEventListener("click",async()=>{
+    try {
+      const dialog=root.closest("dialog");
+      if(dialog?.requestFullscreen && !document.fullscreenElement) await dialog.requestFullscreen();
+      if(screen.orientation?.lock) await screen.orientation.lock("landscape");
+    } catch { status.textContent=t("landscapeHint"); }
+  },options);
   stage.addEventListener("click",act,options);
   stage.addEventListener("keydown",event=>{
     if(event.key!=="ArrowUp")return;
@@ -104,5 +112,5 @@ export function mountRunner(root) {
   pause.addEventListener("click",suspend,options);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend();},options);
   display("ready");
-  return ()=>{stop();events.abort();};
+  return ()=>{stop();events.abort();if(document.fullscreenElement===root.closest("dialog")){screen.orientation?.unlock?.();document.exitFullscreen?.().catch(()=>{});}};
 }

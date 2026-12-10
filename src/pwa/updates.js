@@ -39,7 +39,7 @@ export function initUpdates({hasDraft,flush,enabled=()=>true,onStatus=()=>{}}) {
     if(!manual&&Date.now()-lastCheck<60000)return;
     if(navigator.onLine===false){report(tr("updates.hors_ligne_reconnecte_toi_pour_verifier_les_mises_a_jou"));return;}
     checking=(async()=>{
-      report(tr("updates.verification_en_cours"));
+      if(manual)report(tr("updates.verification_en_cours"));
       try {
         await registered;
         if(!registration)throw new Error(tr("updates.enregistrement_indisponible"));
@@ -52,7 +52,7 @@ export function initUpdates({hasDraft,flush,enabled=()=>true,onStatus=()=>{}}) {
           function finish(error){clearTimeout(timeout);worker.removeEventListener('statechange',listener);error?reject(error):resolve();}
           worker.addEventListener('statechange',listener);listener();
         });
-        if(registration.waiting)show();else report(tr("updates.ton_application_est_a_jour"));
+        if(registration.waiting)show();else if(manual)report(tr("updates.ton_application_est_a_jour"));
       }catch{report(navigator.onLine===false?tr("updates.hors_ligne_la_verification_n_a_pas_pu_aboutir"):tr("updates.verification_impossible_pour_le_moment_reessaie_dans_qu"));}
     })();
     try{await checking;}finally{checking=null;}
