@@ -25,6 +25,45 @@ Tu peux commencer simplement, modifier ton parcours et y revenir quand tu le sou
 
 Ces schémas présentent les possibilités principales. Tu peux commencer par ce qui t’est utile et revenir sur tes choix plus tard.
 
+### Vue globale du parcours
+
+Les flèches en pointillés indiquent des pistes possibles : tu peux commencer par ce qui compte pour toi.
+
+```mermaid
+flowchart TD
+    A["🌱 Une envie, un projet ou une habitude"] --> B["Ouvrir l’application"]
+    B --> C{"Par où commencer ?"}
+    C --> D["🧭 Découvrir la visite guidée"]
+    C --> E["💭 Définir ma vision"]
+    C --> F["🎯 Créer une identité"]
+    C --> G["👣 Noter un petit pas"]
+    C --> H["🌿 Créer une habitude"]
+    D -.-> E
+    D -.-> F
+    E -.-> F
+    F --> I{"Construire mon projet"}
+    I --> J["✍️ Dans l’application"]
+    I --> K["✨ Avec l’IA de mon choix"]
+    J --> L["🏛️ Piliers, objectifs et étapes"]
+    K --> L
+    L --> M["👣 Préparer des petits pas"]
+    G --> N{"Quand agir ?"}
+    M --> N
+    N --> O["📥 Garder en réserve"]
+    N --> P["🗓️ Planifier dans le Cap Hebdo"]
+    O --> P
+    P --> Q["✅ Réaliser un petit pas"]
+    H --> R["✅ Suivre mon habitude"]
+    Q --> S["📖 Noter une victoire ou faire le bilan"]
+    R --> S
+    Q --> T["✨ Progresser et découvrir des récompenses"]
+    R --> T
+    S --> U{"Et ensuite ?"}
+    U -->|Continuer| P
+    U -->|Ajuster| F
+    U -->|Faire une pause| V["🌿 Revenir à mon rythme"]
+```
+
 ### Construire un projet
 
 ```mermaid
