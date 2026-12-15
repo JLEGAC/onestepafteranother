@@ -21,6 +21,107 @@ Tu as des envies, des projets ou des habitudes que tu aimerais faire avancer, ma
 
 Tu peux commencer simplement, modifier ton parcours et y revenir quand tu le souhaites. Une visite guidée et un lexique sont disponibles dans **Paramètres → Aide et découverte**.
 
+## Les parcours dans l’application
+
+Ces schémas présentent les possibilités principales. Tu peux commencer par ce qui t’est utile et revenir sur tes choix plus tard.
+
+### Construire un projet
+
+```mermaid
+flowchart TD
+    A["💭 Une idée ou une direction"] --> B{"Comment commencer ?"}
+    B --> C["✍️ Créer dans l’application"]
+    B --> D["✨ Créer avec une IA"]
+    D --> E["Partager les instructions à son IA"]
+    E --> F["Échanger et valider le récapitulatif"]
+    F --> G["Importer le fichier ou coller le texte"]
+    G --> H{"Données valides ?"}
+    H -->|Non| I["Copier le diagnostic et corriger"]
+    I --> G
+    H -->|Oui| J["Vérifier l’aperçu et confirmer l’ajout"]
+    C --> K["🎯 Créer une identité"]
+    J --> K
+    K --> L["🏛️ Organiser les piliers"]
+    L --> M["🎯 Définir les objectifs"]
+    M --> N["🪜 Découper en étapes"]
+    N --> O["👣 Préparer des petits pas"]
+    K -.-> P["🌿 Ajouter des habitudes si souhaité"]
+```
+
+L’import IA ajoute une nouvelle identité et les éléments prévus dans le projet, sans remplacer les données existantes. Il est aussi possible de noter un petit pas depuis l’accueil avant de le rattacher à une identité.
+
+### Avancer au quotidien
+
+```mermaid
+flowchart TD
+    A["👣 Un petit pas"] --> B{"Que faire de ce pas ?"}
+    B --> C["📥 Le garder en réserve"]
+    B --> D["🗓️ Le placer dans le Cap Hebdo"]
+    C --> D
+    D --> E["✅ Le réaliser"]
+    F["🌿 Une habitude"] --> G["✅ Suivre sa réalisation"]
+    E --> H["📖 Noter une victoire"]
+    G --> H
+    H --> I["🔎 Faire le point sur sa semaine"]
+    I --> J{"Et ensuite ?"}
+    J -->|Continuer| D
+    J -->|Ajuster| K["✏️ Modifier son projet ou son rythme"]
+    K --> A
+```
+
+Les victoires et le bilan sont facultatifs : chacun peut avancer à son rythme.
+
+### Voir sa progression et découvrir des récompenses
+
+```mermaid
+flowchart TD
+    A["✅ Accomplir certaines actions"] --> B["✨ Gagner des XP"]
+    B --> C["📈 Progresser en niveaux"]
+    C --> D["🎨 Débloquer des ambiances"]
+    C --> E["🎮 Découvrir des pauses créatives"]
+    F["🏅 Remplir les conditions d’une réussite"] --> G["🎉 Débloquer un badge"]
+    B --> H["🏆 Consulter sa progression"]
+    G --> H
+    D --> I["🎁 Explorer ses récompenses"]
+    E --> I
+    H --> I
+```
+
+Les réussites ont leurs propres conditions : certaines accompagnent des actions ou des découvertes dans l’application.
+
+### Garder et retrouver ses données
+
+```mermaid
+flowchart TD
+    A["📱 Utiliser l’application"] --> B["💾 Données sur cet appareil"]
+    B --> C["⬇️ Exporter une sauvegarde JSON"]
+    C --> D["📂 Conserver le fichier en sécurité"]
+    D --> E["⬆️ Importer une sauvegarde"]
+    E --> F["🔎 Vérifier l’aperçu"]
+    F --> G["Choisir de remplacer ou fusionner"]
+    B --> H["☁️ Utiliser Dropbox si souhaité"]
+    H --> I["Conserver une copie sur Dropbox"]
+    I --> J["Restaurer depuis Dropbox"]
+```
+
+L’import d’un projet préparé avec l’IA dispose de son propre parcours : il sert à ajouter un projet. L’import de sauvegarde sert à retrouver ou fusionner des données déjà sauvegardées.
+
+### Trouver de l’aide et partager ses idées
+
+```mermaid
+flowchart TD
+    A["❔ Besoin d’aide ou envie de participer"] --> B["🧭 Visite guidée"]
+    A --> C["📚 Lexique"]
+    A --> D["📖 Guide d’utilisation"]
+    A --> E["🐛 Signaler un problème"]
+    A --> F["💡 Proposer une amélioration"]
+    B --> G["Découvrir l’application à son rythme"]
+    C --> G
+    D --> G
+    E --> H["Partager son retour"]
+    F --> H
+```
+
 ## Un espace qui t'appartient
 
 - **Sur téléphone et ordinateur** : utilise l'application dans ton navigateur ou installe-la si celui-ci le propose.
