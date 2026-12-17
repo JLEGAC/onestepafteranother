@@ -221,7 +221,7 @@ guide=discovery({onAchievement:trackAchievement,navigate,getState:()=>state,page
 updates=initUpdates({hasDraft,flush:flushAll,enabled:()=>state.preferences.autoUpdates !== false,onStatus:()=>showUpdateStatus()});
 render();
 
-dropboxUI=await initDropboxUI({onConnected:()=>trackAchievement("dropbox"),flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{collectAchievements(next,{historical:true});await saveState(next);state=next;context.resetRewardFeedback();closeModal();render();}});
+dropboxUI=await initDropboxUI({busy:()=>hasDraft()||!!document.querySelector("dialog[open]"),onConnected:()=>trackAchievement("dropbox"),flush:flushAll,getState:()=>state,backup:()=>backupRecord(scope(),state),replace:async next=>{collectAchievements(next,{historical:true});const before=state;state=next;try{await saveState(next);}catch(e){if(state===next)state=before;throw e;}context.resetRewardFeedback();closeModal();render();}});
 
 // Les relancements et raccourcis réutilisent la fenêtre sans perdre les saisies.
 if ("launchQueue" in window) {

@@ -35,14 +35,17 @@ export function stepDone(state, id, visited = new Set()) {
   if (!actions.length && !children.length) return Boolean(step.completedAt);
   return actions.every(a => a.status === 'done') && children.every(s => stepDone(state,s.id,visited));
 }
+export function links(item,key){
+  return [...new Set([item[key],...(item[key+'s']||[])].filter(Boolean))];
+}
 export function prerequisites(state, action) {
   const result = [];
-  if (action.dependsOnActionId) result.push({kind:'action', id:action.dependsOnActionId});
+  for(const id of links(action,'dependsOnActionId'))result.push({kind:'action',id});
   let step = state.steps.find(s => s.id === action.stepId);
   const visited = new Set();
   while (step && !visited.has(step.id)) {
     visited.add(step.id);
-    if (step.dependsOnStepId) result.push({kind:'step',id:step.dependsOnStepId});
+    for(const id of links(step,'dependsOnStepId'))result.push({kind:'step',id});
     step = state.steps.find(s => s.id === step.parentStepId);
   }
   return result;
@@ -56,11 +59,11 @@ export function dependencyError(state) {
   for (const s of state.steps) {
     const parent = state.steps.find(x=>x.id===s.parentStepId);
     if (s.parentStepId && (!parent || parent.parentStepId || parent.id === s.id || parent.pillarId !== s.pillarId)) return tr("identity.une_sous_etape_doit_appartenir_a_une_etape_du_meme_pili");
-    if (s.dependsOnStepId && !state.steps.some(x=>x.id===s.dependsOnStepId)) return tr("identity.choisis_une_etape_prealable_existante");
-    graph.set('s:'+s.id, [s.dependsOnStepId ? 's:'+s.dependsOnStepId : '', ...state.steps.filter(x=>x.parentStepId===s.id).map(x=>'s:'+x.id), ...state.actions.filter(a=>a.stepId===s.id && activeAction(a)).map(a=>'a:'+a.id)].filter(Boolean));
+    const deps=links(s,'dependsOnStepId');if(deps.some(id=>!state.steps.some(x=>x.id===id))) return tr("identity.choisis_une_etape_prealable_existante");
+    graph.set('s:'+s.id, [...deps.map(id=>'s:'+id), ...state.steps.filter(x=>x.parentStepId===s.id).map(x=>'s:'+x.id), ...state.actions.filter(a=>a.stepId===s.id && activeAction(a)).map(a=>'a:'+a.id)].filter(Boolean));
   }
   for (const a of state.actions) {
-    if (a.dependsOnActionId && !state.actions.some(x=>x.id===a.dependsOnActionId && activeAction(x))) return tr("identity.l_action_prealable_doit_exister_et_ne_pas_etre_abandonn");
+    if (!a.closedAt && links(a,'dependsOnActionId').some(id=>!state.actions.some(x=>x.id===id && activeAction(x)))) return tr("identity.l_action_prealable_doit_exister_et_ne_pas_etre_abandonn");
     graph.set('a:'+a.id, prerequisites(state,a).map(p=>(p.kind==='step'?'s:':'a:')+p.id));
   }
   const visiting=new Set(), done=new Set();

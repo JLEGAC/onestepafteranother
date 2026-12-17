@@ -1,3 +1,4 @@
+import {bindEditor,saveBranch} from './project-editor.js';
 import { bindVictoryNotifications, showVictoryNotification } from "../pwa/victory-notifications.js";
 import { habitPaused } from "../habit-rhythm.js";
 import { recordAchievementEvent } from "../rewards/achievements.js";
@@ -43,6 +44,15 @@ export function createInteractionsController(context) {
   }
 
   function bindPageInteractions() {
+    app.querySelectorAll('[data-lock]').forEach(b=>b.onclick=e=>{e.preventDefault();alert(tr('app.termine_d_abord_1',b.dataset.lock));});
+    app.querySelectorAll('[data-expand-tree]').forEach(b=>{
+      const nodes=[...b.closest('.identity-goals').querySelectorAll('details.board-goal,details.identity-step')];
+      const full=()=>nodes.every(n=>n.open);
+      const refresh=()=>b.textContent=tr(full()?'tree.close':'tree.open');
+      nodes.forEach(n=>n.addEventListener('toggle',refresh));
+      b.onclick=()=>{const open=!full();for(const n of nodes){n.open=open;disclosures.set(n.dataset.disclosure,open);}refresh();};
+      refresh();
+    });
     bindIdentityPanels();
     bindVictoryNotifications(app);
     document.querySelector("[data-language]")?.addEventListener("change",e=>setPreference(e.target.value));
@@ -102,7 +112,8 @@ export function createInteractionsController(context) {
     document.querySelector("#resonance-image-input")?.addEventListener("change", event => track(context.addResonanceImages(event)));
     document.querySelector("#weekly-objective-form")?.addEventListener("submit", context.saveWeeklyObjective);
     context.bindScheduleDragInteractions();
-    document.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", () => {
+    document.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", e => {
+      if(button.classList.contains("tree-edit"))e.preventDefault();
       if (button.dataset.action === "schedule-action" && context.consumeScheduleClick(button.dataset.id)) return;
       handleAction(button.dataset.action, button.dataset);
     }));
@@ -110,6 +121,7 @@ export function createInteractionsController(context) {
   }
 
   function bindModalInteractions() {
+    bindEditor(context);
     modalRoot.querySelector("#avatar-form")?.addEventListener("submit",async event=>{
       event.preventDefault();
       const avatar = avatarFor({profile:{avatar:new FormData(event.currentTarget).get("avatar")}});
@@ -147,18 +159,11 @@ export function createInteractionsController(context) {
       e.preventDefault(); const f=new FormData(e.currentTarget), title=f.get('title').trim();
       if(!title)return formError(tr('board.result'));
       const g=context.state.goals.find(x=>x.id===f.get('id'));
-      if(g) g.title=title;
-      else {
-        const pillar=identityPillars(context.state,f.get('stoneId')).find(p=>p.id===f.get('pillar'));
-        if(!pillar)return formError(tr('board.choosePillar'));
-        const id=newId('goal');
-        context.state.goals.push({id,pillarId:pillar.id,title});
-        disclosures.set(id,true);
-        await context.persist();closeModal();render();
-        [...app.querySelectorAll('.board-goal')].find(el=>el.dataset.disclosure===id)?.querySelector('summary')?.focus();
-        return;
-      }
-      await context.persist();closeModal();render();
+      const stone=f.get('stoneId'),pillar=identityPillars(context.state,stone).find(p=>p.id===f.get('pillar'));
+      if(!pillar&&!g)return formError(tr('board.choosePillar'));
+      const record=g?{...g,title}:{id:newId('goal'),pillarId:pillar.id,title};
+      const goals=g?context.state.goals.map(x=>x===g?record:x):[...context.state.goals,record];
+      await saveBranch(context,e.currentTarget,{...context.state,goals},record,true,stone);
     });
     const stepForm=modalRoot.querySelector("#step-form");
     stepForm?.addEventListener("submit", context.saveStepForm);
@@ -223,7 +228,7 @@ export function createInteractionsController(context) {
       if(!["stones","pillars","goals"].includes(data.kind))return;
       const item=context.state[data.kind].find(x=>x.id===data.id);if(!item)return;
       if(item.archivedAt)delete item.archivedAt;else item.archivedAt=todayISO();
-      if (modalRoot.querySelector("#stone-form")) closeModal();
+      if (modalRoot.querySelector("#stone-form,#goal-form,#step-form")) closeModal();
       await context.persist();
       if (data.kind==="stones" && item.archivedAt && context.page.startsWith("identity/")) navigate("cible");
       else render();

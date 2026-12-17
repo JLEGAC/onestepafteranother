@@ -1,3 +1,4 @@
+import {saveBranch} from './project-editor.js';
 import { tr } from "../i18n.js";
 import { symbolFields } from "../ui/symbol-picker.js";
 import { identityPillars, isAdminSpace } from "../identity-views.js";
@@ -94,9 +95,7 @@ export function createIdentitiesController(context) {
     if(!newGoal&&!context.state.goals.some(g=>g.id===goalId&&!g.archivedAt&&g.pillarId===record.pillarId))return formError(tr("board.mismatch"));
     record.goalId=goalId;
     const next={...context.state,goals:newGoal?[...context.state.goals,newGoal]:context.state.goals,steps:existing?context.state.steps.map(s=>s.id===id?record:s.parentStepId===id?{...s,pillarId:record.pillarId,goalId:record.goalId}:s):[...context.state.steps,record]};
-    const error=editError(context.state,next);if(error)return formError(error);
-    context.state=next;disclosures.set(record.goalId,true);disclosures.set(record.pillarId,true);disclosures.set(id,true);if(parent)disclosures.set(parent.id,true);
-    await context.persist();closeModal();render();toast(existing?tr("app.etape_mise_a_jour"):tr("app.etape_ajoutee_tu_peux_maintenant_ajouter_ses_actions"));
+    return saveBranch(context,event.currentTarget,next,record,false,record.stoneId);
   }
 
   async function toggleStep(id) {
@@ -110,7 +109,7 @@ export function createIdentitiesController(context) {
 
   async function deleteStep(id) {
     const step=context.state.steps.find(s=>s.id===id);if(!step)return;
-    if(context.state.steps.some(s=>s.dependsOnStepId===id))return formError(tr("app.une_autre_etape_attend_celle_ci_modifie_d_abord_sa_depe"));
+    if(context.state.steps.some(s=>s.dependsOnStepId===id||s.dependsOnStepIds?.includes(id)))return formError(tr("app.une_autre_etape_attend_celle_ci_modifie_d_abord_sa_depe"));
     if(!confirm(tr("app.supprimer_cette_etape_ses_actions_seront_conservees_dan")))return;
     const next={...context.state,steps:context.state.steps.filter(s=>s.id!==id).map(s=>s.parentStepId===id?{...s,parentStepId:''}:s),actions:context.state.actions.map(a=>a.stepId===id?{...a,stepId:'',stoneId:step.stoneId}:a)};
     const error=editError(context.state,next);if(error)return formError(error);

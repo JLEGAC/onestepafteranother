@@ -35,6 +35,7 @@ export function validateBackupData(data) {
       seen.add(record.id);
       for (const [field, value] of Object.entries(record)) {
         if ((field === "title" || field === "status") && typeof value !== "string") fail();
+        if (['dependsOnStepIds','dependsOnActionIds'].includes(field)&&(!Array.isArray(value)||value.some(v=>!id(v))))fail();
         if (field.endsWith("Id") && value != null && value !== "" && !id(value)) fail();
       }
       if (key === "weeks" && (!date(record.start) || !date(record.end) || record.start > record.end)) fail();

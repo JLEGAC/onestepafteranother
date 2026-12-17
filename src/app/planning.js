@@ -1,3 +1,4 @@
+import {readDeps} from './project-editor.js';
 import { tr } from "../i18n.js";
 import { blockers, editError, scheduleIssue } from "../identity.js";
 import { addXP, levelFor, milestoneFor, pointsForAction } from "../gamification.js";
@@ -168,7 +169,7 @@ export function createPlanningController(context) {
     if (inWeek && plannedDate && existing?.status !== "done") {
       if (!canPlaceInTimeSlot(context.state.actions, { id, effort: fd.get("effort") || "M", plannedDate, slot })) { toast(tr("app.ce_creneau_contient_deja_une_action_de_taille_superieur"), "🧭"); return; }
     }
-    const record = { ...(existing || {}), dependsOnActionId:fd.get("dependsOnActionId") || "", id: existing?.id || newId("action"), title: fd.get("title").trim(), stoneId, stepId, effort: fd.get("effort") || "M", criteria: fd.get("criteria").trim(), cue: String(fd.get("cue") || "").trim().slice(0,120), slot: inWeek ? slot : "", plannedDate: inWeek ? plannedDate : "", status: inWeek ? "weekly" : (stoneId ? "reserve" : "unassigned"), weekId: inWeek ? week.id : "" };
+    const record = { ...(existing || {}), ...readDeps(form.querySelector('[data-deps]'),'action'), id: existing?.id || newId("action"), title: fd.get("title").trim(), stoneId, stepId, effort: fd.get("effort") || "M", criteria: fd.get("criteria").trim(), cue: String(fd.get("cue") || "").trim().slice(0,120), slot: inWeek ? slot : "", plannedDate: inWeek ? plannedDate : "", status: inWeek ? "weekly" : (stoneId ? "reserve" : "unassigned"), weekId: inWeek ? week.id : "" };
     if(existing?.status === 'done') { record.status='done';record.weekId=existing.weekId;record.plannedDate=existing.plannedDate;record.slot=existing.slot; }
     const preview={...context.state,actions:existing?context.state.actions.map(a=>a.id===record.id?record:a):[...context.state.actions,record]};
     const error=editError(context.state,preview);if(error){formError(error);return;}
@@ -179,7 +180,7 @@ export function createPlanningController(context) {
       if (lines.length < 2) { toast(tr("app.ajoute_au_moins_deux_etapes_une_par_ligne"), "🪨"); return; }
       context.pendingAction = null;
       record.status = "split"; record.weekId = ""; record.slot = ""; context.state.actions.unshift(record);
-      for (const title of lines) context.state.actions.unshift({ id: newId("action"), title, stoneId, stepId, effort: record.effort === "XXL" ? "M" : record.effort, criteria: "", slot: "", status: stoneId ? "reserve" : "unassigned", weekId: "", parentId: record.id, dependsOnActionId:record.dependsOnActionId || "" });
+      for (const title of lines) context.state.actions.unshift({ id: newId("action"), title, stoneId, stepId, effort: record.effort === "XXL" ? "M" : record.effort, criteria: "", slot: "", status: stoneId ? "reserve" : "unassigned", weekId: "", parentId: record.id, dependsOnActionIds:record.dependsOnActionIds,dependsOnActionId:record.dependsOnActionId || "" });
     } else { context.pendingAction = null; context.state.actions.unshift(record); }
     await context.persist(); closeModal(); render(); toast(shouldSplit ? tr("app.action_decoupee_en_etapes_plus_petites") : existing ? tr("app.micro_action_mise_a_jour") : tr("app.micro_action_ajoutee_a_ton_chemin"), "✨");
   }
@@ -200,7 +201,7 @@ export function createPlanningController(context) {
     const children = [1, 2].map(number => ({
       id: newId("action"), title: `${tr("app.1_etape_2", action.title, number)}`, stoneId: action.stoneId, stepId: action.stepId || "",
       effort: childEffort, criteria: "", slot: "", plannedDate: "", status: "reserve", weekId: "", parentId: action.id,
-      dependsOnActionId: action.dependsOnActionId || "", splitSource: source
+      dependsOnActionIds:action.dependsOnActionIds,dependsOnActionId: action.dependsOnActionId || "", splitSource: source
     }));
     children[1].dependsOnActionId=children[0].id;
     context.state.actions.unshift(...children);

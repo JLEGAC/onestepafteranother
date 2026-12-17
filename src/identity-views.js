@@ -25,7 +25,7 @@ export const identityPillars = (state,id) => state.pillars.filter(p => p.stoneId
 export function goalForm(stoneId,pillars,pillarId="",goal=null){
   const selected=goal?.pillarId || pillarId || (pillars.length===1 ? pillars[0].id : "");
   const field=goal ? `<input type="hidden" name="pillar" value="${esc(selected)}">` : `<label>${tr("identity_views.pilier")}<select name="pillar" required><option value="" disabled ${selected?"":"selected"}>${tr("board.choosePillar")}</option>${pillars.map(p=>`<option value="${esc(p.id)}" ${p.id===selected?"selected":""}>${esc(p.title)}</option>`).join("")}</select></label>`;
-  return modal(tr(goal?'board.edit':'board.add'),`<form id="goal-form"><input type="hidden" name="stoneId" value="${esc(stoneId)}"><input type="hidden" name="id" value="${esc(goal?.id)}"><label>${tr("board.result")}<input name="title" maxlength="160" required value="${esc(goal?.title)}"></label>${field}</form>`,`<button class="button button-primary wide" form="goal-form">${tr("views.enregistrer")}</button>`);
+  return modal(tr(goal?'board.edit':'board.add'),`<form id="goal-form"><input type="hidden" name="stoneId" value="${esc(stoneId)}"><input type="hidden" name="id" value="${esc(goal?.id)}"><label>${tr("board.result")}<input name="title" maxlength="160" required value="${esc(goal?.title)}"></label>${field}${goal?`<details><summary>${tr('tree.more')}</summary>${button(tr('audit.archiveOne'),'archive-item',`data-kind="goals" data-id="${esc(goal.id)}"`)}</details>`:''}</form>`,`<button class="button button-primary wide" form="goal-form">${tr("views.enregistrer")}</button>`);
 }
 export function identityIndex(state) {
   const active=orderedIdentities(state);
@@ -37,24 +37,30 @@ export function identityDetail(state,id,column=false) {
   const legacy=state.pillars.filter(p=>p.stoneId===id&&!p.archivedAt&&isLegacyPillar(p));
   const archive=(kind,item)=>button(tr(item.archivedAt?"audit.restore":"audit.archiveOne"),"archive-item",`data-kind="${kind}" data-id="${esc(item.id)}"`);
   const habits=state.habits.filter(h=>h.linkedStoneId===id&&h.active!==false);
+  function treeHeading(item,kind,label,states,done,locks=[]){
+    const edit=tr(kind==='goal'?'board.edit':'identity_views.modifier_l_etape');
+    return `<summary>${locks.length?`<button type="button" class="tree-edit" data-lock="${esc(locks.map(x=>x.title).join(' · '))}" aria-label="${tr('identity_views.a_terminer_d_abord')}">🔒</button>`:done?'✅':''}<strong>${label}</strong>${states.length?`<small>${states.filter(Boolean).length}/${states.length}</small>`:''}<button type="button" class="tree-edit" data-action="edit-${kind}" data-id="${esc(item.id)}" data-stone="${esc(id)}" aria-label="${esc(edit)} · ${esc(item.title)}">✏️</button></summary>`;
+  }
   function stepCard(step) {
     const actions=state.actions.filter(a=>a.stepId===step.id && activeAction(a));
-    const organized=Boolean(state.goals.some(g=>g.id===step.goalId&&!g.archivedAt&&g.pillarId===step.pillarId)&&pillars.some(p=>p.id===step.pillarId));
     const children=state.steps.filter(x=>x.parentStepId===step.id);
-    const all=stepActions(state,step.id), done=stepDone(state,step.id);
-    const prerequisite=state.steps.find(x=>x.id===step.dependsOnStepId);
-    return `<details class="identity-step" data-disclosure="${esc(step.id)}"><summary><span><strong>${symbolMark(step)} ${esc(step.title)}</strong>${step.description?`<small>${esc(step.description)}</small>`:''}<small>${done?tr("identity_views.etape_accomplie"):all.length?`${tr("identity_views.1_2_actions_accomplies", all.filter(a=>a.status==='done').length, all.length)}`:tr("identity_views.resultat_a_preparer")}</small></span><span aria-hidden="true">⌄</span></summary><div class="step-content">
-      <div class="step-tools">${organized&&!step.parentStepId?button(`${tr("identity_views.ajouter_une_sous_etape")} <small>${tr("identity_views.facultatif")}</small>`,'new-step',`data-stone="${esc(id)}" data-pillar="${esc(step.pillarId)}" data-parent="${esc(step.id)}"`):''}${button(tr("identity_views.modifier_l_etape"),'edit-step',`data-id="${esc(step.id)}" data-stone="${esc(id)}"`)}${!step.parentStepId&&!done?button(s.nextStepId===step.id?tr("identity_views.etape_mise_en_avant"):tr("identity_views.mettre_en_avant"),'focus-step',`data-id="${esc(step.id)}"`):''}</div>
-      ${prerequisite?`<p class="dependency-note">${stepDone(state,prerequisite.id)?tr("identity_views.prealable_accompli"):tr("identity_views.a_terminer_d_abord")} : ${esc(prerequisite.title)}</p>`:''}
+    const states=[...children.map(x=>stepDone(state,x.id)),...actions.map(x=>x.status==='done')];
+    return `<details class="identity-step" data-disclosure="${esc(step.id)}">
+      ${treeHeading(step,'step',symbolMark(step)+' '+esc(step.title),states,stepDone(state,step.id),blockers(state,{stepId:step.id}))}
+      <div class="step-content">${esc(step.description)}
       ${children.map(stepCard).join('')}${actions.map(a=>actionCard(state,a,true)).join('')}
-      ${!actions.length&&!children.length?`<p class="form-hint">${tr("identity_views.quelles_petites_actions_precises_et_terminables_te_perm")}</p>${button(done?tr("identity_views.rouvrir_cette_etape"):tr("identity_views.ce_resultat_est_deja_atteint"),'toggle-step',`data-id="${esc(step.id)}"`)}`:''}
-      ${organized?`<div class="step-add">${button(tr("board.addActionShort"),'new-action',`data-stone="${esc(id)}" data-step="${esc(step.id)}"`)}</div>`:""}</div></details>`;
+      ${!states.length?`<small>${tr('tree.empty')}</small>`:''}</div></details>`;
   }
   const direct=state.actions.filter(a=>a.stoneId===id&&!a.stepId&&activeAction(a));
   const filtered=pillars.some(p=>p.id===filters.get(id))?filters.get(id):"";
   const pill=(value,label,name)=>`<button type="button" class="pillar-chip" data-action="filter-pillar" data-stone="${esc(id)}" data-id="${esc(value)}" data-pillar-name="${esc(name)}" aria-label="${esc(name || tr("layout.all"))}" aria-pressed="${filtered===value}">${label}</button>`;
   const badge=(p,index)=>`<span class="pillar-number" title="${esc(p.title)}"><span class="visually-hidden">${esc(p.title)} · </span>${index+1}</span>`;
-  const showGoal=(g,p,index)=>`<details class="board-goal" data-disclosure="${esc(g.id)}"><summary>${index<0?"":badge(p,index)} <span>${esc(g.title)}</span></summary><div class="goal-controls">${button(tr("board.edit"),'edit-goal',`data-id="${esc(g.id)}"`)}${archive("goals",g)}</div>${state.steps.filter(x=>x.pillarId===p.id&&!x.parentStepId&&x.goalId===g.id).map(stepCard).join("")}${index<0?"":button(tr("board.addStepShort"),'new-step',`data-stone="${esc(id)}" data-goal="${esc(g.id)}" data-pillar="${esc(p.id)}"`)}</details>`;
+  const showGoal=(g,p,index)=>{
+    const children=state.steps.filter(x=>x.pillarId===p.id&&!x.parentStepId&&x.goalId===g.id);
+    const states=children.map(x=>stepDone(state,x.id));
+    return `<details class="board-goal" data-disclosure="${esc(g.id)}">${treeHeading(g,'goal',(index<0?'':badge(p,index))+' '+esc(g.title),states,states.length?states.every(Boolean):g.completedAt)}
+      ${children.map(stepCard).join('')||`<small>${tr('tree.empty')}</small>`}</details>`;
+  };
   const goalRows=pillars.flatMap((p,index)=> filtered&&filtered!==p.id ? [] : state.goals.filter(g=>g.pillarId===p.id&&!g.archivedAt).map(g=>showGoal(g,p,index))).join("");
   const activePillars=[...pillars,...legacy];
   const loose=state.steps.filter(x=>!x.parentStepId&&activePillars.some(p=>p.id===x.pillarId)&&!state.goals.some(g=>g.id===x.goalId&&g.pillarId===x.pillarId));
@@ -76,7 +82,7 @@ export function identityDetail(state,id,column=false) {
       ${isAdminSpace(s)?`<small class="admin-label">${tr("layout.adminSpace")}</small>`:""}${s.archivedAt?`<small>${tr("audit.archive")}</small>`:""}</section>
     ${pillars.length ? `<div class="identity-pillar-row"><div class="pillar-chips" role="group" aria-label="${attrText("board.filter")}">${pill("",tr("layout.all"),"")}${pillars.map((p,index)=>pill(p.id,`<span class="pillar-filter-number">${index+1}</span> ${symbolMark(p,"icon","🏛️") || "🏛️"}`,p.title)).join("")}</div><small class="pillar-caption" data-pillar-caption>${esc(pillars.find(p=>p.id===filtered)?.title || "")}</small></div>` : ""}
     ${habits.length ? `<section class="identity-board-section identity-habits-row"><h3>${tr("identity_views.mes_habitudes_aidantes")}</h3><div class="identity-habits">${habits.map(h=>button(`${symbolMark(h,"emoji","🌱")} ${esc(h.title)}`,'edit-habit',`data-id="${esc(h.id)}"`)).join("")}</div></section>` : ""}
-    ${pillars.length ? `<section class="identity-board-section identity-goals"><div class="identity-goals-heading">${goalRows ? `<h3>${tr("layout.goals")}</h3>` : ""}${button(tr("board.addGoalShort"),"new-goal",`data-stone="${esc(id)}" data-pillar="${esc(filtered)}"`)}</div>${goalRows}</section>` : ""}
+    ${pillars.length ? `<section class="identity-board-section identity-goals"><div class="identity-goals-heading">${goalRows ? `<h3>${tr("layout.goals")}</h3><button type="button" class="text-button" data-expand-tree>${tr("tree.open")}</button>` : ""}${button(tr("board.addGoalShort"),"new-goal",`data-stone="${esc(id)}" data-pillar="${esc(filtered)}"`)}</div>${goalRows}</section>` : ""}
     ${recovery}`;
 
 }

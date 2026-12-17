@@ -84,7 +84,7 @@ const notFound=e=>/path\/not_found/.test(e.message);
 const weekly=/^pas-a-pas\.(\d{4}-\d{2}-\d{2})T\d{2}-\d{2}-\d{2}\.bak\.json$/i;
 const safety=/^pas-a-pas-avant-restauration-.*\.json$/i;
 const legacy=/^pas-a-pas-\d{4}-\d{2}-\d{2}T[\d-]+Z\.json$/i;
-const revisionKey=()=>'upa-db-revision:'+(token()?.account_id||'default')+':'+(localStorage.getItem('upa-active-user')||'guest');
+export const revisionKey=()=>'upa-db-revision:'+(token()?.account_id||'default')+':'+(localStorage.getItem('upa-active-user')||'guest');
 const known=new Map();
 export function baseRevision(){const k=revisionKey();if(!known.has(k))known.set(k,localStorage.getItem(k)||null);return known.get(k);}
 export function acceptRevision(rev){const k=revisionKey();known.set(k,rev);if(rev)localStorage.setItem(k,rev);else localStorage.removeItem(k);}
@@ -97,12 +97,13 @@ const stamp=now=>now.toISOString().slice(0,19).replaceAll(':','-');
 export function weekStart(now){const d=new Date(now);d.setUTCHours(0,0,0,0);return +d-((d.getUTCDay()+6)%7)*86400000;}
 export async function safetyCopy(data){const now=new Date();await upload('/Backups/pas-a-pas-avant-restauration-'+stamp(now).replace('T','_')+'.json',envelope(data,now),'add',true);}
 export async function readDropboxSnapshot(path=SNAPSHOT){return JSON.parse(await download(path));}
-export async function saveDropboxSnapshot(state){
+export async function saveDropboxSnapshot(state,expected=baseRevision()){
  state=structuredClone(state);
- const expected=baseRevision(),actual=await currentRevision(),now=new Date();let changed=true,remote;
+ const actual=await currentRevision(),now=new Date();let changed=true,remote;
  if(actual){remote=await readDropboxSnapshot('rev:'+actual);changed=!equal(remote.data,state);}
  if(actual!==expected && changed)throw Object.assign(Error(tr("dropbox.la_sauvegarde_distante_a_change_ouvre_restaurer_depuis")),{code:'DROPBOX_REV_CONFLICT'});
  const copy=envelope(state,now);
+ if(text(copy).length>MAX_BACKUP_BYTES)throw Error(tr('audit.largeBackup'));
  if(changed){const meta=await upload(SNAPSHOT,copy,actual?{'.tag':'update',update:actual}:'add');acceptRevision(meta.rev);}
  else acceptRevision(actual);
  const archive=await list('/Backups'),start=weekStart(now);
